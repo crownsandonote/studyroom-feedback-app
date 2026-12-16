@@ -168,6 +168,16 @@ if (ONESIGNAL_APP_ID) {
  <!-- [A] 학부모 전용 앱 영역 -->
  <div id="parent-role-container" class="max-w-2xl mx-auto space-y-5">
 
+ <!-- 카카오톡 인앱 브라우저 안내 -->
+ <div id="kakao-inapp-banner" class="hidden bg-amber-50 border border-amber-200 rounded-3xl p-4 space-y-3 shadow-2xs">
+ <p class="text-sm font-extrabold text-navy-800">카카오톡에서는 앱 추가와 알림이 되지 않습니다</p>
+ <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">오른쪽 위 메뉴를 눌러 <strong>다른 브라우저로 열기</strong>를 선택해 주세요.<br>그다음 홈 화면에 추가하고 알림을 켜 주세요.</p>
+ <div class="flex flex-wrap gap-2">
+ <button type="button" id="kakao-open-chrome-btn" onclick="openInChrome()" class="hidden px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold transition">Chrome으로 열기</button>
+ <button type="button" onclick="copyCurrentLink()" class="px-3.5 py-2 rounded-xl bg-white border border-amber-300 text-navy-800 text-xs font-bold transition">링크 복사하기</button>
+ </div>
+ </div>
+
  <!-- 홈 화면 추가(PWA) 안내 배너 -->
  <div id="pwa-install-banner" class="bg-gradient-to-r from-mint-50 to-sky-50 border border-mint-200 rounded-3xl p-4 flex items-center justify-between gap-3 shadow-2xs">
  <div class="flex items-center gap-3">
@@ -2747,8 +2757,37 @@ ${mediaSentence}`);
  window.scrollTo({ top: 0, behavior: 'smooth' });
  }
 
+ function isKakaoInApp() {
+ return /KAKAOTALK/i.test(navigator.userAgent || '');
+ }
+
+ function openInChrome() {
+ const url = window.location.href;
+ const intentUrl = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+ window.location.href = intentUrl;
+ }
+
+ async function copyCurrentLink() {
+ try {
+ await navigator.clipboard.writeText(window.location.href);
+ showToast('링크가 복사됐습니다. Chrome이나 Safari에 붙여넣어 주세요.', 'info');
+ } catch (err) {
+ showToast('복사에 실패했습니다. 주소창의 링크를 길게 눌러 복사해 주세요.', 'error');
+ }
+ }
+
  function renderParentPortal() {
  updateConnectionStatusBadge();
+ const kakaoBanner = document.getElementById('kakao-inapp-banner');
+ if (kakaoBanner) {
+ if (isKakaoInApp()) {
+ kakaoBanner.classList.remove('hidden');
+ const chromeBtn = document.getElementById('kakao-open-chrome-btn');
+ if (chromeBtn && /Android/i.test(navigator.userAgent || '')) chromeBtn.classList.remove('hidden');
+ } else {
+ kakaoBanner.classList.add('hidden');
+ }
+ }
  const loginCard = document.getElementById('parent-login-card');
  const feedView = document.getElementById('parent-feed-view');
 
