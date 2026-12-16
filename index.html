@@ -97,7 +97,7 @@ if (ONESIGNAL_APP_ID) {
  <div>
  <div class="flex flex-wrap items-center gap-1.5">
  <h1 class="text-base sm:text-lg font-extrabold text-navy-800 leading-tight">우리 공부방 · 수업 피드백</h1>
- <span id="connection-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+ <span id="connection-status-pill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
  서버 연결 설정 필요
  </span>
  </div>
@@ -116,6 +116,10 @@ if (ONESIGNAL_APP_ID) {
  </div>
 
  <div class="flex items-center gap-1.5">
+ <button type="button" onclick="goHome()" aria-label="홈으로" class="px-3 py-2 rounded-2xl bg-white hover:bg-ivory-100 border border-slate-200 text-xs font-bold text-navy-800 shadow-2xs transition flex items-center gap-1">
+ <span>🏠</span>
+ <span>홈</span>
+ </button>
  <button type="button" onclick="openPwaInstallModal()" class="px-3 py-2 rounded-2xl bg-mint-50 hover:bg-mint-100 border border-mint-200 text-xs font-bold text-mint-700 transition flex items-center gap-1">
  <span>📲</span>
  <span>앱 설치</span>
@@ -1109,6 +1113,8 @@ if (ONESIGNAL_APP_ID) {
  state.role = 'teacher';
  const roleSwitch = document.getElementById('role-switch');
  if (roleSwitch) { roleSwitch.classList.remove('hidden'); roleSwitch.classList.add('flex'); }
+ const connPill = document.getElementById('connection-status-pill');
+ if (connPill) connPill.classList.remove('hidden');
  } else {
  state.role = 'parent';
  if (urlCode) {
@@ -2729,6 +2735,16 @@ ${mediaSentence}`);
  window.OneSignalDeferred.push(async function(OneSignal) {
  try { await OneSignal.login(code); } catch (e) {}
  });
+ }
+
+ function goHome() {
+ if (state.role === 'teacher') {
+ switchTab('write');
+ } else {
+ renderParentPortal();
+ if (state.parentSession) refreshParentFeed();
+ }
+ window.scrollTo({ top: 0, behavior: 'smooth' });
  }
 
  function renderParentPortal() {
