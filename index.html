@@ -850,7 +850,7 @@ if (ONESIGNAL_APP_ID) {
 
  if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
  window.addEventListener('load', () => {
- navigator.serviceWorker.register('./sw.js').catch(() => {});
+ navigator.serviceWorker.register('./OneSignalSDKWorker.js').catch(() => {});
  });
  }
  }
@@ -2775,6 +2775,9 @@ ${mediaSentence}`);
  window.OneSignalDeferred.push(async function(OneSignal) {
  await OneSignal.login(code);
  await OneSignal.Notifications.requestPermission();
+ if (OneSignal.User && OneSignal.User.PushSubscription) {
+ await OneSignal.User.PushSubscription.optIn();
+ }
  resolve();
  });
  });
