@@ -114,7 +114,7 @@ if (ONESIGNAL_APP_ID) {
  서버 연결 설정 필요
  </span>
  </div>
- <p class="text-[11px] sm:text-xs text-slate-500">우리 아이 오늘 수업 기록과 사진·동영상</p>
+ <p class="text-[11px] sm:text-xs text-slate-500">우리 아이 오늘 수업 기록과 사진·동영상 <span class="text-[10px] font-bold text-mint-600">beta</span></p>
  </div>
  </div>
 
@@ -2723,7 +2723,14 @@ ${mediaSentence}`);
  function deleteStudent(studentId) {
  const st = state.students.find(s => s.id === studentId);
  if (!st) return;
- openConfirmModal('원생 삭제 확인', `'${st.name}' 학생을 명단에서 삭제하시겠습니까?`, () => {
+ openConfirmModal('원생 삭제 확인', `'${st.name}' 학생을 명단에서 삭제하시겠습니까?`, async () => {
+ if (isCloudReady() && state.cloudConfig.teacherToken) {
+ const res = await callAppsScriptPost({ action: 'deleteStudent', teacherToken: state.cloudConfig.teacherToken, studentId: studentId, studentCode: st.code || st.student_code || '' });
+ if (!res || !res.ok) {
+ showToast((res && res.error) || '서버에서 원생을 삭제하지 못했습니다.', 'error');
+ return;
+ }
+ }
  state.students = state.students.filter(s => s.id !== studentId);
  delete state.drafts[studentId];
  if (state.activeStudentId === studentId) {
