@@ -181,7 +181,7 @@ if (ONESIGNAL_APP_ID) {
  </div>
 
  <!-- 홈 화면 추가(PWA) 안내 배너 -->
- <div id="pwa-install-banner" class="bg-gradient-to-r from-mint-50 to-sky-50 border border-mint-200 rounded-3xl p-4 flex items-center justify-between gap-3 shadow-2xs">
+ <div id="pwa-install-banner" class="bg-gradient-to-r from-mint-50 to-sky-50 border border-mint-200 rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-2xs">
  <div class="flex items-center gap-3">
  <div class="w-10 h-10 rounded-2xl bg-white text-mint-600 flex items-center justify-center text-xl shadow-2xs shrink-0">
  📲
@@ -191,7 +191,7 @@ if (ONESIGNAL_APP_ID) {
  <p class="text-[11px] text-slate-600">매번 주소를 찾지 않고 아이콘을 눌러 바로 확인하실 수 있습니다.</p>
  </div>
  </div>
- <div class="flex items-center gap-1.5 shrink-0">
+ <div class="flex flex-wrap items-center gap-1.5 shrink-0">
  <button type="button" onclick="triggerPwaInstall()" class="px-3.5 py-2 rounded-xl bg-mint-500 hover:bg-mint-600 text-white text-xs font-bold shadow-2xs transition">
  설치 안내
  </button>
