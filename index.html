@@ -900,7 +900,16 @@ if (ONESIGNAL_APP_ID) {
 
  if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
  window.addEventListener('load', () => {
- navigator.serviceWorker.register('./OneSignalSDKWorker.js').catch(() => {});
+ navigator.serviceWorker.register('./OneSignalSDKWorker.js').then(reg => {
+ reg.update();
+ document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+ }).catch(() => {});
+ let swReloaded = false;
+ navigator.serviceWorker.addEventListener('controllerchange', () => {
+ if (swReloaded) return;
+ swReloaded = true;
+ window.location.reload();
+ });
  });
  }
  }
