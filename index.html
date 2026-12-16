@@ -2241,7 +2241,7 @@ ${mediaSentence}`);
  }
  const push = apiRes.pushResults && apiRes.pushResults[0];
  if (push && !push.ok) {
- showToast('게시는 됐지만 알림 발송에 실패했습니다. 학부모 알림 연결을 확인해 주세요.', 'error');
+ showToast('알림 발송 실패 ' + (push.status || '') + ' ' + (push.error || push.body || ''), 'error');
  }
  }
 
