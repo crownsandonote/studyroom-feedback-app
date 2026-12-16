@@ -1,0 +1,1 @@
+{"background_color":"#FDFBF7","description":"우리 아이 오늘 수업 피드백과 사진·동영상을 확인하는 공부방 전용 앱","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"./icon.svg","type":"image/svg+xml"}],"lang":"ko","name":"우리 공부방 수업 피드백","orientation":"portrait-primary","scope":"./","short_name":"수업피드백","start_url":"./","theme_color":"#1F8275"}
