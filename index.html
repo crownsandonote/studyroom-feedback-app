@@ -998,7 +998,7 @@
  function buildDriveViewUrl(fileId, mediaType) {
  return mediaType === 'video'
  ? `https://drive.google.com/file/d/${fileId}/preview`
- : `https://drive.google.com/uc?export=view&id=${fileId}`;
+ : `https://drive.google.com/thumbnail?id=${fileId}&sz=w1280`;
  }
 
  function getAllTags() {
@@ -2828,8 +2828,8 @@ ${mediaSentence}`);
 
  const safeCaption = escapeHtml(m.file_name || '수업 사진');
  return `
- <div onclick="openLightboxModal('${m.view_url}', '${safeCaption}')" class="cursor-zoom-in rounded-2xl overflow-hidden border border-slate-200 bg-ivory-50 relative group">
- <img src="${m.view_url}" alt="${safeCaption}" class="w-full max-h-80 object-cover transition group-hover:scale-[1.01]" />
+ <div onclick="openLightboxModal('${m.drive_file_id ? buildDriveViewUrl(m.drive_file_id, 'image') : m.view_url}', '${safeCaption}')" class="cursor-zoom-in rounded-2xl overflow-hidden border border-slate-200 bg-ivory-50 relative group">
+ <img src="${m.drive_file_id ? buildDriveViewUrl(m.drive_file_id, 'image') : m.view_url}" alt="${safeCaption}" class="w-full max-h-80 object-cover transition group-hover:scale-[1.01]" />
  <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-black/60 text-white text-[10px] font-bold">🔍 크게 보기</span>
  </div>
  `;
