@@ -109,12 +109,12 @@ if (ONESIGNAL_APP_ID) {
  </div>
  <div>
  <div class="flex flex-wrap items-center gap-1.5">
- <h1 class="text-base sm:text-lg font-extrabold text-navy-800 leading-tight">우리 공부방 · 수업 피드백</h1>
+ <h1 id="app-title" class="text-base sm:text-lg font-extrabold text-navy-800 leading-tight">우리 공부방 · 수업 피드백</h1>
  <span id="connection-status-pill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
  서버 연결 설정 필요
  </span>
  </div>
- <p class="text-[11px] sm:text-xs text-slate-500">우리 아이 오늘 수업 기록과 사진·동영상 <span class="text-[10px] font-bold text-mint-600">beta</span></p>
+ <p class="text-[11px] sm:text-xs text-slate-500"><span id="app-subtitle">우리 아이 오늘 수업 기록과 사진·동영상</span> <span class="text-[10px] font-bold text-mint-600">beta</span></p>
  </div>
  </div>
 
@@ -136,6 +136,10 @@ if (ONESIGNAL_APP_ID) {
  <button type="button" onclick="openPwaInstallModal()" class="px-3 py-2 rounded-2xl bg-mint-50 hover:bg-mint-100 border border-mint-200 text-xs font-bold text-mint-700 transition flex items-center gap-1">
  <span>📲</span>
  <span>앱 설치</span>
+ </button>
+ <button type="button" id="header-settings-btn" onclick="openTextSettingsModal()" class="hidden px-3 py-2 rounded-2xl bg-white hover:bg-ivory-100 border border-slate-200 text-xs font-bold text-navy-800 shadow-2xs transition flex items-center gap-1">
+ <span>✏️</span>
+ <span>문구 설정</span>
  </button>
  <button type="button" id="header-cloud-btn" onclick="openCloudSettingsModal()" class="hidden px-3 py-2 rounded-2xl bg-white hover:bg-ivory-100 border border-slate-200 text-xs font-bold text-navy-800 shadow-2xs transition flex items-center gap-1">
  <span>☁️</span>
@@ -603,9 +607,26 @@ if (ONESIGNAL_APP_ID) {
 
  </main>
 
- <footer class="py-5 text-center text-xs text-slate-400 border-t border-ivory-200 bg-white/60 mt-10">
+ <footer id="app-footer" class="py-5 text-center text-xs text-slate-400 border-t border-ivory-200 bg-white/60 mt-10">
  우리 공부방 수업 피드백 통합 웹앱 (PWA) · Google Apps Script & Drive 연동 지원
  </footer>
+
+ <div id="text-settings-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-navy-900/50 p-4">
+ <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4">
+ <h3 class="text-lg font-extrabold text-navy-800">✏️ 문구 설정</h3>
+ <p class="text-xs text-slate-500">저장하면 학부모 화면에도 바로 적용됩니다.</p>
+ <div><label class="block text-xs font-semibold text-slate-600 mb-1">앱 제목</label>
+ <input id="setting-app-title" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold" /></div>
+ <div><label class="block text-xs font-semibold text-slate-600 mb-1">제목 아래 설명</label>
+ <input id="setting-app-subtitle" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+ <div><label class="block text-xs font-semibold text-slate-600 mb-1">맨 아래 문구</label>
+ <input id="setting-app-footer" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+ <div class="flex gap-2">
+ <button type="button" onclick="closeTextSettingsModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-sm font-bold">취소</button>
+ <button type="button" id="save-settings-btn" onclick="saveTextSettings()" class="flex-1 py-2.5 rounded-xl bg-mint-500 text-white text-sm font-bold">저장하기</button>
+ </div>
+ </div>
+ </div>
 
  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
 
@@ -1425,6 +1446,7 @@ if (ONESIGNAL_APP_ID) {
  teacherContainer.classList.add('hidden');
  subHeader.classList.add('hidden');
  headerCloudBtn.classList.add('hidden');
+ document.getElementById('header-settings-btn').classList.add('hidden');
 
  btnParent.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-mint-500 text-white shadow-2xs';
  btnTeacher.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-navy-800';
@@ -1433,6 +1455,7 @@ if (ONESIGNAL_APP_ID) {
  parentContainer.classList.add('hidden');
  teacherContainer.classList.remove('hidden');
  headerCloudBtn.classList.remove('hidden');
+ document.getElementById('header-settings-btn').classList.remove('hidden');
 
  btnTeacher.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-navy-800 text-white shadow-2xs';
  btnParent.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-navy-800';
@@ -2976,6 +2999,49 @@ ${mediaSentence}`);
  }
 
 
+ function applyTextSettings(settings) {
+ if (!settings) return;
+ if (settings.appTitle) { document.getElementById('app-title').textContent = settings.appTitle; document.title = settings.appTitle; }
+ if (settings.appSubtitle) document.getElementById('app-subtitle').textContent = settings.appSubtitle;
+ if (settings.appFooter !== undefined) document.getElementById('app-footer').textContent = settings.appFooter;
+ }
+ async function loadTextSettings() {
+ try {
+ const res = await callAppsScriptPost({ action: 'getSettings' });
+ if (res && res.ok) applyTextSettings(res.settings);
+ } catch (e) {}
+ }
+ function openTextSettingsModal() {
+ document.getElementById('setting-app-title').value = document.getElementById('app-title').textContent.trim();
+ document.getElementById('setting-app-subtitle').value = document.getElementById('app-subtitle').textContent.trim();
+ document.getElementById('setting-app-footer').value = document.getElementById('app-footer').textContent.trim();
+ const m = document.getElementById('text-settings-modal');
+ m.classList.remove('hidden'); m.classList.add('flex');
+ }
+ function closeTextSettingsModal() {
+ const m = document.getElementById('text-settings-modal');
+ m.classList.add('hidden'); m.classList.remove('flex');
+ }
+ async function saveTextSettings() {
+ const btn = document.getElementById('save-settings-btn');
+ btn.disabled = true; btn.textContent = '저장 중입니다...';
+ const settings = {
+ appTitle: document.getElementById('setting-app-title').value.trim(),
+ appSubtitle: document.getElementById('setting-app-subtitle').value.trim(),
+ appFooter: document.getElementById('setting-app-footer').value.trim()
+ };
+ try {
+ const res = await callAppsScriptPost({ action: 'saveSettings', teacherToken: state.cloudConfig.teacherToken, settings });
+ if (!res || !res.ok) throw new Error(res?.error || '오류');
+ applyTextSettings(settings);
+ closeTextSettingsModal();
+ showToast('✅ 문구 수정이 완료됐습니다.');
+ } catch (e) {
+ showToast('문구 저장 실패: ' + e.message, 'error');
+ }
+ btn.disabled = false; btn.textContent = '저장하기';
+ }
+
  function resetAllAppData() {
  openConfirmModal('화면 데이터 초기화', '이 기기에 저장된 화면 데이터만 초기화하시겠습니까? 선생님 로그인과 서버 원생 정보는 유지됩니다.', () => {
  [STORAGE_KEYS.STUDENTS, STORAGE_KEYS.HISTORY, STORAGE_KEYS.COMMON_LESSON, STORAGE_KEYS.CUSTOM_TAGS].forEach(k => localStorage.removeItem(k));
@@ -3390,6 +3456,7 @@ ${mediaSentence}`);
  window.addEventListener('DOMContentLoaded', () => {
  setupDynamicPwaAssets();
  loadAppData();
+ loadTextSettings();
  switchRole(state.role);
  });
  
