@@ -3120,6 +3120,17 @@ ${mediaSentence}`);
  loadAppData();
  switchRole(state.role);
  });
- </script>
+ 
+ document.addEventListener('visibilitychange', () => {
+ if (!document.hidden && state.role === 'parent' && state.parentSession) refreshParentFeed();
+ });
+ window.addEventListener('focus', () => {
+ if (state.role === 'parent' && state.parentSession) refreshParentFeed();
+ });
+ setInterval(() => {
+ if (!document.hidden && state.role === 'parent' && state.parentSession) refreshParentFeed();
+ }, 30000);
+</script>
+
 </body>
 </html>
