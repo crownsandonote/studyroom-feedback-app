@@ -155,6 +155,9 @@ if (ONESIGNAL_APP_ID) {
  <button type="button" onclick="switchTab('history')" id="tab-btn-history" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-white transition-all">
  🗂️ 게시 이력 <span id="history-count-badge" class="ml-1 px-1.5 py-0.2 text-[11px] rounded-full bg-mint-100 text-mint-700">0</span>
  </button>
+ <button type="button" onclick="switchTab('attendance')" id="tab-btn-attendance" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-white transition-all">
+ 📊 출석 현황
+ </button>
  <button type="button" onclick="openStudentManageModal()" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-white transition-all">
  👧 원생·코드 발급
  </button>
@@ -571,6 +574,21 @@ if (ONESIGNAL_APP_ID) {
  </div>
  </div>
  <div id="history-list-container" class="space-y-3"></div>
+ </div>
+ </section>
+
+ <!-- 탭 3: 출석 현황 (선생님 전용) -->
+ <section id="view-attendance" class="hidden space-y-5">
+ <div class="bg-white rounded-3xl p-5 sm:p-6 border border-ivory-200 shadow-xs space-y-5">
+ <div class="flex flex-wrap items-center justify-between gap-3">
+ <div>
+ <h2 class="text-lg font-bold text-navy-800">📊 출석 현황</h2>
+ <p class="text-xs text-slate-500">선생님 화면에서만 보입니다. 날짜를 고르고 원생마다 출석 상태를 눌러 주세요.</p>
+ </div>
+ <input type="date" id="attendance-date" onchange="loadAttendance()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-ivory-50 text-sm font-semibold text-navy-800" />
+ </div>
+ <div id="attendance-chart" class="space-y-2"></div>
+ <div id="attendance-list" class="space-y-3"></div>
  </div>
  </section>
 
@@ -1976,7 +1994,7 @@ ${mediaSentence}`);
  }
 
  function switchTab(tabName) {
- ['write', 'history'].forEach(name => {
+ ['write', 'history', 'attendance'].forEach(name => {
  const view = document.getElementById(`view-${name}`);
  const btn = document.getElementById(`tab-btn-${name}`);
  if (name === tabName) {
@@ -1993,6 +2011,57 @@ ${mediaSentence}`);
  renderHistoryList();
  refreshTeacherDataFromServer(false);
  }
+ if (tabName === 'attendance') {
+ const dateInput = document.getElementById('attendance-date');
+ if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+ loadAttendance();
+ }
+ }
+
+ let attendanceRecords = [];
+
+ async function loadAttendance() {
+ if (!isCloudReady() || !state.cloudConfig.teacherToken) return;
+ const res = await callAppsScriptPost({ action: 'listAttendance', teacherToken: state.cloudConfig.teacherToken });
+ if (res && res.ok) attendanceRecords = res.records || [];
+ renderAttendance();
+ }
+
+ function renderAttendance() {
+ const date = document.getElementById('attendance-date').value;
+ const chart = document.getElementById('attendance-chart');
+ const list = document.getElementById('attendance-list');
+ const counts = { '출석': 0, '지각': 0, '결석': 0 };
+ attendanceRecords.filter(r => r.date === date).forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++; });
+ const total = Math.max(1, state.students.length);
+ chart.innerHTML = Object.keys(counts).map(k => {
+ const pct = Math.round(counts[k] / total * 100);
+ const color = k === '출석' ? 'bg-mint-500' : k === '지각' ? 'bg-amber-400' : 'bg-rose-400';
+ return '<div class="flex items-center gap-3 text-xs font-bold text-slate-600"><span class="w-10">' + k + '</span><div class="flex-1 bg-ivory-100 rounded-full h-4 overflow-hidden"><div class="' + color + ' h-full rounded-full" style="width:' + pct + '%"></div></div><span class="w-14 text-right">' + counts[k] + '명 ' + pct + '%</span></div>';
+ }).join('');
+ list.innerHTML = '';
+ state.students.forEach(student => {
+ const rec = attendanceRecords.find(r => r.date === date && String(r.student_id) === String(student.id));
+ const row = document.createElement('div');
+ row.className = 'flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-ivory-50 border border-ivory-200';
+ const buttons = ['출석','지각','결석'].map(status => {
+ const active = rec && rec.status === status;
+ const cls = active ? (status === '출석' ? 'bg-mint-500 text-white' : status === '지각' ? 'bg-amber-400 text-white' : 'bg-rose-500 text-white') : 'bg-white text-slate-600 border border-ivory-200';
+ return '<button type="button" onclick="saveAttendance(\'' + student.id + '\',\'' + status + '\')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ' + cls + '">' + status + '</button>';
+ }).join('');
+ row.innerHTML = '<div><p class="text-sm font-bold text-navy-800">' + escapeHtml(student.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(student.grade || '반 미지정') + '</p></div><div class="flex gap-1.5">' + buttons + '</div>';
+ list.appendChild(row);
+ });
+ }
+
+ async function saveAttendance(studentId, status) {
+ const date = document.getElementById('attendance-date').value;
+ const res = await callAppsScriptPost({ action: 'saveAttendance', teacherToken: state.cloudConfig.teacherToken, date: date, studentId: studentId, status: status });
+ if (!res || !res.ok) { showToast((res && res.error) || '출석 저장에 실패했습니다.', 'error'); return; }
+ attendanceRecords = attendanceRecords.filter(r => !(r.date === date && String(r.student_id) === String(studentId)));
+ attendanceRecords.push({ date: date, student_id: studentId, status: status });
+ renderAttendance();
+ showToast('출석이 저장됐습니다.', 'info');
  }
 
  function fillExampleLesson() {
