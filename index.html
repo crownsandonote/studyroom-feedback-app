@@ -2778,19 +2778,25 @@ ${mediaSentence}`);
  if (!state.parentSession) return;
  const code = state.parentSession.student.student_code;
  try {
- await new Promise(resolve => {
+ let optedIn = false;
+ await new Promise((resolve, reject) => {
  window.OneSignalDeferred.push(async function(OneSignal) {
+ try {
  await OneSignal.login(code);
  await OneSignal.Notifications.requestPermission();
  if (OneSignal.User && OneSignal.User.PushSubscription) {
  await OneSignal.User.PushSubscription.optIn();
+ optedIn = OneSignal.User.PushSubscription.optedIn === true;
  }
  resolve();
+ } catch (e) { reject(e); }
  });
  });
  updatePushButton();
- if (Notification.permission === 'granted') {
+ if (Notification.permission === 'granted' && optedIn) {
  showToast('새 피드백 알림이 켜졌습니다.', 'info');
+ } else if (Notification.permission === 'granted') {
+ showToast('알림 허용은 됐지만 구독 연결이 안 됐습니다. 앱을 다시 열고 한 번 더 눌러 주세요.', 'error');
  } else {
  showToast('알림이 허용되지 않았습니다. 브라우저 설정에서 허용해 주세요.', 'error');
  }
@@ -2805,7 +2811,7 @@ ${mediaSentence}`);
  if (!('Notification' in window) || Notification.permission !== 'granted') return;
  const code = state.parentSession.student.student_code;
  window.OneSignalDeferred.push(async function(OneSignal) {
- try { await OneSignal.login(code); } catch (e) {}
+ try { await OneSignal.login(code); if (OneSignal.User && OneSignal.User.PushSubscription) await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
  });
  }
 
