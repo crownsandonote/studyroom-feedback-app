@@ -583,7 +583,7 @@ if (ONESIGNAL_APP_ID) {
  <div class="flex flex-wrap items-center justify-between gap-3">
  <div>
  <h2 class="text-lg font-bold text-navy-800">📊 출석 현황</h2>
- <p class="text-xs text-slate-500">선생님 화면에서만 보입니다. 날짜를 고르고 원생마다 출석 상태를 눌러 주세요.</p>
+ <p class="text-xs text-slate-500">선생님 화면에서만 보입니다. 주를 고르면 요일별 수업 원생이 보입니다. 이름을 눌러 출석을 체크해 주세요.</p>
  </div>
  <input type="date" id="attendance-date" onchange="loadAttendance()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-ivory-50 text-sm font-semibold text-navy-800" />
  </div>
@@ -653,6 +653,18 @@ if (ONESIGNAL_APP_ID) {
  <option value="어머님">어머님</option>
  <option value="아버님">아버님</option>
  </select>
+ </div>
+ <div>
+ <p class="block text-xs font-semibold text-slate-600 mb-1">수업 요일</p>
+ <div class="flex flex-wrap gap-1.5" id="form-student-weekdays">
+ <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="월" class="mr-1">월</label>
+ <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="화" class="mr-1">화</label>
+ <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="수" class="mr-1">수</label>
+ <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="목" class="mr-1">목</label>
+ <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="금" class="mr-1">금</label>
+ <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="토" class="mr-1">토</label>
+ <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="일" class="mr-1">일</label>
+ </div>
  </div>
  <div>
  <label for="form-student-note" class="block text-xs font-semibold text-slate-600 mb-1">특이사항 메모</label>
@@ -1448,6 +1460,7 @@ if (ONESIGNAL_APP_ID) {
  enrolledDate: st.enrolled_date || '',
  salutation: st.salutation || '',
  pin: (localById[String(st.student_id)] && localById[String(st.student_id)].pin) || '설정됨',
+ weekdays: st.weekdays || '',
  note: st.note || (localById[String(st.student_id)] && localById[String(st.student_id)].note) || ''
  }));
  state.students.forEach(st => ensureStudentDraft(st.id));
@@ -2053,34 +2066,54 @@ ${mediaSentence}`);
  }
 
  function renderAttendance() {
- const date = document.getElementById('attendance-date').value;
+ const baseDate = new Date(document.getElementById('attendance-date').value + 'T00:00:00');
+ const monday = new Date(baseDate);
+ const offset = (baseDate.getDay() + 6) % 7;
+ monday.setDate(baseDate.getDate() - offset);
+ const days = ['월','화','수','목','금','토','일'];
  const chart = document.getElementById('attendance-chart');
  const list = document.getElementById('attendance-list');
+ const weekDates = days.map((day, i) => {
+ const d = new Date(monday); d.setDate(monday.getDate() + i);
+ return { day, date: d.toISOString().slice(0, 10), label: (d.getMonth() + 1) + '/' + d.getDate() };
+ });
  const counts = { '출석': 0, '지각': 0, '결석': 0 };
- attendanceRecords.filter(r => r.date === date).forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++; });
- const total = Math.max(1, state.students.length);
- chart.innerHTML = Object.keys(counts).map(k => {
+ let scheduled = 0;
+ weekDates.forEach(({day, date}) => {
+ state.students.filter(st => (st.weekdays || '').split(',').includes(day)).forEach(st => {
+ scheduled++;
+ const rec = attendanceRecords.find(r => r.date === date && String(r.student_id) === String(st.id));
+ if (rec && counts[rec.status] !== undefined) counts[rec.status]++;
+ });
+ });
+ const total = Math.max(1, scheduled);
+ chart.innerHTML = '<p class="text-xs font-bold text-slate-500">이번 주 수업 ' + scheduled + '건</p>' + Object.keys(counts).map(k => {
  const pct = Math.round(counts[k] / total * 100);
  const color = k === '출석' ? 'bg-mint-500' : k === '지각' ? 'bg-amber-400' : 'bg-rose-400';
- return '<div class="flex items-center gap-3 text-xs font-bold text-slate-600"><span class="w-10">' + k + '</span><div class="flex-1 bg-ivory-100 rounded-full h-4 overflow-hidden"><div class="' + color + ' h-full rounded-full" style="width:' + pct + '%"></div></div><span class="w-14 text-right">' + counts[k] + '명 ' + pct + '%</span></div>';
+ return '<div class="flex items-center gap-3 text-xs font-bold text-slate-600"><span class="w-10">' + k + '</span><div class="flex-1 bg-ivory-100 rounded-full h-4 overflow-hidden"><div class="' + color + ' h-full rounded-full" style="width:' + pct + '%"></div></div><span class="w-14 text-right">' + counts[k] + '건 ' + pct + '%</span></div>';
  }).join('');
  list.innerHTML = '';
- state.students.forEach(student => {
+ weekDates.forEach(({day, date, label}) => {
+ const students = state.students.filter(st => (st.weekdays || '').split(',').includes(day));
+ const box = document.createElement('div');
+ box.className = 'p-3 rounded-2xl bg-ivory-50 border border-ivory-200 space-y-2';
+ let html = '<p class="text-sm font-extrabold text-navy-800">' + day + '요일 ' + label + ' <span class="text-xs text-slate-500">' + students.length + '명</span></p>';
+ if (students.length === 0) html += '<p class="text-xs text-slate-400">수업 원생이 없습니다.</p>';
+ students.forEach(student => {
  const rec = attendanceRecords.find(r => r.date === date && String(r.student_id) === String(student.id));
- const row = document.createElement('div');
- row.className = 'flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-ivory-50 border border-ivory-200';
  const buttons = ['출석','지각','결석'].map(status => {
  const active = rec && rec.status === status;
  const cls = active ? (status === '출석' ? 'bg-mint-500 text-white' : status === '지각' ? 'bg-amber-400 text-white' : 'bg-rose-500 text-white') : 'bg-white text-slate-600 border border-ivory-200';
- return '<button type="button" onclick="saveAttendance(\'' + student.id + '\',\'' + status + '\')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ' + cls + '">' + status + '</button>';
+ return '<button type="button" onclick="saveAttendanceDate(\'' + student.id + '\',\'' + status + '\',\'' + date + '\')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ' + cls + '">' + status + '</button>';
  }).join('');
- row.innerHTML = '<div><p class="text-sm font-bold text-navy-800">' + escapeHtml(student.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(student.grade || '반 미지정') + '</p></div><div class="flex gap-1.5">' + buttons + '</div>';
- list.appendChild(row);
+ html += '<div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl px-3 py-2 border border-ivory-200"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(student.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(student.grade || '') + (student.age ? ' · ' + escapeHtml(student.age) : '') + '</p></div><div class="flex gap-1.5">' + buttons + '</div></div>';
+ });
+ box.innerHTML = html;
+ list.appendChild(box);
  });
  }
 
- async function saveAttendance(studentId, status) {
- const date = document.getElementById('attendance-date').value;
+ async function saveAttendanceDate(studentId, status, date) {
  const res = await callAppsScriptPost({ action: 'saveAttendance', teacherToken: state.cloudConfig.teacherToken, date: date, studentId: studentId, status: status });
  if (!res || !res.ok) { showToast((res && res.error) || '출석 저장에 실패했습니다.', 'error'); return; }
  attendanceRecords = attendanceRecords.filter(r => !(r.date === date && String(r.student_id) === String(studentId)));
@@ -2762,6 +2795,7 @@ ${mediaSentence}`);
  const salutationType = document.getElementById('form-student-salutation').value;
  const salutation = `${name} ${salutationType}`;
  const note = document.getElementById('form-student-note').value.trim();
+ const weekdays = Array.from(document.querySelectorAll('#form-student-weekdays input:checked')).map(el => el.value).join(',');
 
  if (!name || !grade || !code) {
  showToast('이름, 반, 원생 고유ID를 입력해 주세요.', 'error');
@@ -2791,6 +2825,7 @@ ${mediaSentence}`);
  enrolled_date: enrolledDate,
  salutation: salutation,
  note: note,
+ weekdays: weekdays,
  pin: pin,
  active: true
  }
@@ -2808,12 +2843,12 @@ ${mediaSentence}`);
  if (editId) {
  const idx = state.students.findIndex(s => s.id === editId);
  if (idx > -1) {
- state.students[idx] = { ...state.students[idx], name, grade, age, enrolledDate, code, pin, salutation, note };
+ state.students[idx] = { ...state.students[idx], name, grade, age, enrolledDate, weekdays, code, pin, salutation, note };
  ensureStudentDraft(editId).isManuallyEdited = false;
  showToast(`${name} 학생 정보가 수정되었습니다.`);
  }
  } else {
- const newStudent = { id: studentId, name, grade, age, enrolledDate, code, pin, salutation, note };
+ const newStudent = { id: studentId, name, grade, age, enrolledDate, weekdays, code, pin, salutation, note };
  state.students.push(newStudent);
  ensureStudentDraft(newStudent.id);
  if (!state.activeStudentId) state.activeStudentId = newStudent.id;
@@ -2839,6 +2874,7 @@ ${mediaSentence}`);
  document.getElementById('form-student-enrolled').value = st.enrolledDate || '';
  document.getElementById('form-student-salutation').value = (st.salutation || '').includes('아버님') ? '아버님' : '어머님';
  document.getElementById('form-student-note').value = st.note || '';
+ document.querySelectorAll('#form-student-weekdays input').forEach(el => { el.checked = (st.weekdays || '').split(',').includes(el.value); });
 
  document.getElementById('student-form-submit-btn').textContent = '수정 완료';
  document.getElementById('student-form-cancel-btn').classList.remove('hidden');
