@@ -607,7 +607,7 @@ if (ONESIGNAL_APP_ID) {
  우리 공부방 수업 피드백 통합 웹앱 (PWA) · Google Apps Script & Drive 연동 지원
  </footer>
 
- <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
+ <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
 
  <!-- 모달 1: 원생 및 접속 코드 발급·관리 모달 -->
  <div id="student-manage-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-900/50 backdrop-blur-xs p-4">
@@ -2860,6 +2860,9 @@ ${mediaSentence}`);
  return;
  }
  const studentId = editId || ('S' + Date.now().toString().slice(-5));
+ const submitBtn = event.target.querySelector('button[type="submit"]');
+ const originalBtnText = submitBtn ? submitBtn.textContent : '';
+ if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '저장 중입니다...'; }
 
  if (isCloudReady()) {
  try {
@@ -2882,10 +2885,12 @@ ${mediaSentence}`);
  });
  if (!res || !res.ok) {
  showToast(`원생 저장 실패: ${res?.error || '오류'}`, 'error');
+ if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalBtnText; }
  return;
  }
  } catch (err) {
  showToast('원생 정보 서버 저장에 실패했습니다.', 'error');
+ if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalBtnText; }
  return;
  }
  }
@@ -2895,16 +2900,17 @@ ${mediaSentence}`);
  if (idx > -1) {
  state.students[idx] = { ...state.students[idx], name, grade, age, enrolledDate, weekdays, code, pin, salutation, note };
  ensureStudentDraft(editId).isManuallyEdited = false;
- showToast(`${name} 학생 정보가 수정되었습니다.`);
+ showToast(`✅ ${name} 학생 수정이 완료됐습니다.`);
  }
  } else {
  const newStudent = { id: studentId, name, grade, age, enrolledDate, weekdays, code, pin, salutation, note };
  state.students.push(newStudent);
  ensureStudentDraft(newStudent.id);
  if (!state.activeStudentId) state.activeStudentId = newStudent.id;
- showToast(`${name} 학생이 등록되었습니다.`);
+ showToast(`✅ ${name} 학생 등록이 완료됐습니다.`);
  }
 
+ if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = originalBtnText; }
  saveStudentsToStorage();
  resetStudentForm();
  renderTeacherWorkspace();
