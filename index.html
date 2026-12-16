@@ -2760,18 +2760,36 @@ ${mediaSentence}`);
  // ==========================================
  // 12. 학부모 전용 앱 화면 (원생 코드 로그인 + 타임라인)
  // ==========================================
+ let pushOptedIn = null;
+
  function updatePushButton() {
  const btn = document.getElementById('push-enable-btn');
  if (!btn) return;
  if (!ONESIGNAL_APP_ID || !('Notification' in window)) { btn.classList.add('hidden'); return; }
  btn.classList.remove('hidden');
- if (Notification.permission === 'granted') {
- btn.textContent = '🔔 알림 켜짐';
- } else if (Notification.permission === 'denied') {
+ if (Notification.permission === 'denied') {
  btn.textContent = '🔕 알림 차단됨';
+ } else if (pushOptedIn === true) {
+ btn.textContent = '🔔 알림 켜짐';
+ } else if (pushOptedIn === false) {
+ btn.textContent = '🔕 알림 꺼짐';
+ } else if (Notification.permission === 'granted') {
+ btn.textContent = '🔔 알림 켜짐';
  } else {
  btn.textContent = '🔔 알림 켜기';
  }
+ }
+
+ function refreshPushState() {
+ if (!ONESIGNAL_APP_ID) return;
+ window.OneSignalDeferred.push(async function(OneSignal) {
+ try {
+ if (OneSignal.User && OneSignal.User.PushSubscription) {
+ pushOptedIn = OneSignal.User.PushSubscription.optedIn === true;
+ }
+ } catch (e) {}
+ updatePushButton();
+ });
  }
 
  async function enablePushNotifications() {
@@ -2779,21 +2797,32 @@ ${mediaSentence}`);
  const code = state.parentSession.student.student_code;
  try {
  let optedIn = false;
+ const turnOff = pushOptedIn === true;
  await new Promise((resolve, reject) => {
  window.OneSignalDeferred.push(async function(OneSignal) {
  try {
  await OneSignal.login(code);
+ if (turnOff) {
+ if (OneSignal.User && OneSignal.User.PushSubscription) {
+ await OneSignal.User.PushSubscription.optOut();
+ optedIn = OneSignal.User.PushSubscription.optedIn === true;
+ }
+ } else {
  await OneSignal.Notifications.requestPermission();
  if (OneSignal.User && OneSignal.User.PushSubscription) {
  await OneSignal.User.PushSubscription.optIn();
  optedIn = OneSignal.User.PushSubscription.optedIn === true;
  }
+ }
  resolve();
  } catch (e) { reject(e); }
  });
  });
+ pushOptedIn = optedIn;
  updatePushButton();
- if (Notification.permission === 'granted' && optedIn) {
+ if (turnOff && !optedIn) {
+ showToast('새 피드백 알림이 꺼졌습니다.', 'info');
+ } else if (Notification.permission === 'granted' && optedIn) {
  showToast('새 피드백 알림이 켜졌습니다.', 'info');
  } else if (Notification.permission === 'granted') {
  showToast('알림 허용은 됐지만 구독 연결이 안 됐습니다. 앱을 다시 열고 한 번 더 눌러 주세요.', 'error');
@@ -2811,7 +2840,7 @@ ${mediaSentence}`);
  if (!('Notification' in window) || Notification.permission !== 'granted') return;
  const code = state.parentSession.student.student_code;
  window.OneSignalDeferred.push(async function(OneSignal) {
- try { await OneSignal.login(code); if (OneSignal.User && OneSignal.User.PushSubscription) await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
+ try { await OneSignal.login(code); if (OneSignal.User && OneSignal.User.PushSubscription) { pushOptedIn = OneSignal.User.PushSubscription.optedIn === true; updatePushButton(); } } catch (e) {}
  });
  }
 
