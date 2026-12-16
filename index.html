@@ -72,6 +72,16 @@
  animation: fadeSlideUp 0.25s ease-out forwards;
  }
  </style>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+const ONESIGNAL_APP_ID = '';
+if (ONESIGNAL_APP_ID) {
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({ appId: ONESIGNAL_APP_ID, serviceWorkerPath: 'OneSignalSDKWorker.js', serviceWorkerParam: { scope: '/studyroom-feedback-app/' } });
+  });
+}
+</script>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased">
 
@@ -239,6 +249,9 @@
  </div>
 
  <div class="flex items-center gap-2">
+ <button type="button" id="push-enable-btn" onclick="enablePushNotifications()" class="px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold transition">
+ 🔔 알림 켜기
+ </button>
  <button type="button" onclick="refreshParentFeed()" class="px-3.5 py-2 rounded-xl bg-mint-50 hover:bg-mint-100 text-mint-700 text-xs font-bold transition">
  🔄 새로고침
  </button>
@@ -419,56 +432,6 @@
  <span class="text-[11px] text-slate-500 mt-0.5">소용량 직접 첨부</span>
  <input type="file" id="video-input" accept="video/*" multiple onchange="handleMediaUpload(event, 'video')" class="hidden" />
  </label>
- </div>
-
- <div class="p-4 rounded-2xl bg-sky-50/80 border border-sky-200 space-y-3">
- <div class="flex flex-wrap items-center justify-between gap-1">
- <div class="flex items-center gap-1.5">
- <span class="text-base">☁️</span>
- <h4 class="text-xs sm:text-sm font-bold text-navy-800">Google Drive 동영상/파일 링크 또는 ID 입력</h4>
- </div>
- <span class="text-[11px] font-semibold text-sky-700 bg-white px-2 py-0.5 rounded-lg border border-sky-200">
- 용량 제한 회피 · driveFileId 저장
- </span>
- </div>
-
- <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
- <div class="sm:col-span-8">
- <input
- type="text"
- id="drive-link-or-id-input"
- oninput="previewExtractedDriveId()"
- onkeydown="if(event.key==='Enter'){event.preventDefault();addDriveExternalMedia();}"
- placeholder="드라이브 공유 링크 또는 driveFileId 붙여넣기"
- class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
- />
- </div>
- <div class="sm:col-span-4">
- <select id="drive-media-type-select" class="w-full px-3 py-2.5 rounded-xl border border-sky-200 bg-white text-xs sm:text-sm font-semibold text-navy-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
- <option value="video" selected>🎥 동영상</option>
- <option value="image">📷 사진/이미지</option>
- </select>
- </div>
- <div class="sm:col-span-7">
- <input
- type="text"
- id="drive-display-name-input"
- onkeydown="if(event.key==='Enter'){event.preventDefault();addDriveExternalMedia();}"
- placeholder="표시 파일명 (선택, 예: 수업영상.mp4)"
- class="w-full px-3.5 py-2 rounded-xl border border-sky-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
- />
- </div>
- <div class="sm:col-span-5">
- <button type="button" onclick="addDriveExternalMedia()" class="w-full py-2 px-3.5 rounded-xl bg-navy-800 hover:bg-navy-900 active:scale-[0.99] text-white text-xs font-bold transition shadow-2xs">
- + 드라이브 항목 추가
- </button>
- </div>
- </div>
-
- <div id="drive-id-parse-preview" class="hidden text-[11px] px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-800 flex items-center justify-between gap-2">
- <span>인식된 Drive ID: <strong id="parsed-drive-id-text" class="font-mono"></strong></span>
- <span class="text-emerald-600 font-bold">✓ 유효함</span>
- </div>
  </div>
 
  <div id="media-preview-container" class="hidden space-y-2.5 pt-1">
@@ -2376,9 +2339,6 @@ ${mediaSentence}`);
  ${readBadge}
  </div>
  <div class="flex flex-wrap items-center gap-1.5">
- <button type="button" onclick="openRegisterMediaModal('${postId}', '${studentId}', '${escapeHtml(item.studentName)}')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">
- ☁️ + Drive ID 추가
- </button>
  <button type="button" onclick="copyHistoryItem('${postId}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-mint-50 text-xs font-bold text-navy-800 transition">
  📋 복사
  </button>
@@ -2725,6 +2685,52 @@ ${mediaSentence}`);
  // ==========================================
  // 12. 학부모 전용 앱 화면 (원생 코드 로그인 + 타임라인)
  // ==========================================
+ function updatePushButton() {
+ const btn = document.getElementById('push-enable-btn');
+ if (!btn) return;
+ if (!ONESIGNAL_APP_ID || !('Notification' in window)) { btn.classList.add('hidden'); return; }
+ btn.classList.remove('hidden');
+ if (Notification.permission === 'granted') {
+ btn.textContent = '🔔 알림 켜짐';
+ } else if (Notification.permission === 'denied') {
+ btn.textContent = '🔕 알림 차단됨';
+ } else {
+ btn.textContent = '🔔 알림 켜기';
+ }
+ }
+
+ async function enablePushNotifications() {
+ if (!state.parentSession) return;
+ const code = state.parentSession.student.student_code;
+ try {
+ await new Promise(resolve => {
+ window.OneSignalDeferred.push(async function(OneSignal) {
+ await OneSignal.login(code);
+ await OneSignal.Notifications.requestPermission();
+ resolve();
+ });
+ });
+ updatePushButton();
+ if (Notification.permission === 'granted') {
+ showToast('새 피드백 알림이 켜졌습니다.', 'info');
+ } else {
+ showToast('알림이 허용되지 않았습니다. 브라우저 설정에서 허용해 주세요.', 'error');
+ }
+ } catch (err) {
+ console.warn('푸시 알림 설정 실패:', err);
+ showToast('알림 설정에 실패했습니다. 잠시 후 다시 눌러 주세요.', 'error');
+ }
+ }
+
+ function syncPushLogin() {
+ if (!ONESIGNAL_APP_ID || !state.parentSession) return;
+ if (!('Notification' in window) || Notification.permission !== 'granted') return;
+ const code = state.parentSession.student.student_code;
+ window.OneSignalDeferred.push(async function(OneSignal) {
+ try { await OneSignal.login(code); } catch (e) {}
+ });
+ }
+
  function renderParentPortal() {
  updateConnectionStatusBadge();
  const loginCard = document.getElementById('parent-login-card');
@@ -2748,6 +2754,8 @@ ${mediaSentence}`);
  const stu = state.parentSession.student;
  document.getElementById('parent-child-avatar').textContent = (stu.student_name || '원').slice(0, 1);
  document.getElementById('parent-child-name').textContent = `${stu.student_name} 학생`;
+ updatePushButton();
+ syncPushLogin();
  document.getElementById('parent-child-code').textContent = `코드: ${stu.code || stu.student_id}`;
  document.getElementById('parent-child-class').textContent = stu.class_name || '';
 
