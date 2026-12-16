@@ -904,12 +904,7 @@ if (ONESIGNAL_APP_ID) {
  reg.update();
  document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
  }).catch(() => {});
- let swReloaded = false;
- navigator.serviceWorker.addEventListener('controllerchange', () => {
- if (swReloaded) return;
- swReloaded = true;
- window.location.reload();
- });
+
  });
  }
  }
@@ -2080,11 +2075,14 @@ ${mediaSentence}`);
  renderAttendance();
  }
 
+ function localDateStr(d) {
+ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+ }
  function moveAttendanceMonth(delta) {
  const input = document.getElementById('attendance-date');
  const d = new Date(input.value + 'T00:00:00');
  d.setMonth(d.getMonth() + delta);
- input.value = d.toISOString().slice(0, 10);
+ input.value = localDateStr(d);
  renderAttendance();
  }
  function selectAttendanceDate(date) {
@@ -2103,7 +2101,7 @@ ${mediaSentence}`);
  for (let i = 0; i < startOffset; i++) html += '<div></div>';
  for (let day = 1; day <= lastDay; day++) {
  const date = new Date(year, month, day);
- const dateStr = date.toISOString().slice(0, 10);
+ const dateStr = localDateStr(date);
  const weekday = days[(date.getDay() + 6) % 7];
  const students = state.students.filter(st => (st.weekdays || '').split(',').includes(weekday));
  const selected = dateStr === document.getElementById('attendance-date').value;
@@ -2127,7 +2125,7 @@ ${mediaSentence}`);
  const list = document.getElementById('attendance-list');
  const weekDates = days.map((day, i) => {
  const d = new Date(monday); d.setDate(monday.getDate() + i);
- return { day, date: d.toISOString().slice(0, 10), label: (d.getMonth() + 1) + '/' + d.getDate() };
+ return { day, date: localDateStr(d), label: (d.getMonth() + 1) + '/' + d.getDate() };
  });
  const counts = { '출석': 0, '지각': 0, '결석': 0 };
  let scheduled = 0;
