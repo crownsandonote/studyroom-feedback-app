@@ -57,6 +57,17 @@
  color: #1D3557;
  -webkit-tap-highlight-color: transparent;
  }
+ button, a, [onclick] {
+ -webkit-tap-highlight-color: transparent;
+ touch-action: manipulation;
+ }
+ button {
+ transition: transform 0.08s ease, filter 0.08s ease, background-color 0.15s ease;
+ }
+ button:active, a:active {
+ transform: scale(0.96);
+ filter: brightness(0.94);
+ }
  .no-scrollbar::-webkit-scrollbar {
  display: none;
  }
@@ -2474,7 +2485,14 @@ ${mediaSentence}`);
  if (item) copyTextToClipboard(item.feedback_text || item.message);
  }
 
- function deleteHistoryItem(postId) {
+ async function deleteHistoryItem(postId) {
+ if (isCloudReady() && state.cloudConfig.teacherToken) {
+ const res = await callAppsScriptPost({ action: 'deleteHistory', teacherToken: state.cloudConfig.teacherToken, postId: postId });
+ if (!res || !res.ok) {
+ showToast((res && res.error) || '서버에서 삭제하지 못했습니다.', 'error');
+ return;
+ }
+ }
  state.history = state.history.filter(h => (h.post_id || h.id) !== postId);
  saveHistoryToStorage();
  renderHistoryList();
@@ -2483,7 +2501,14 @@ ${mediaSentence}`);
 
  function clearAllHistory() {
  if (state.history.length === 0) return;
- openConfirmModal('게시 이력 전체 삭제', '저장된 모든 피드백 게시 이력을 삭제하시겠습니까?', () => {
+ openConfirmModal('게시 이력 전체 삭제', '저장된 모든 피드백 게시 이력을 삭제하시겠습니까? 학부모 화면에서도 사라집니다.', async () => {
+ if (isCloudReady() && state.cloudConfig.teacherToken) {
+ const res = await callAppsScriptPost({ action: 'deleteHistory', teacherToken: state.cloudConfig.teacherToken, all: true });
+ if (!res || !res.ok) {
+ showToast((res && res.error) || '서버에서 삭제하지 못했습니다.', 'error');
+ return;
+ }
+ }
  state.history = [];
  saveHistoryToStorage();
  renderHistoryList();
