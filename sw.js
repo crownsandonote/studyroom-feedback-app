@@ -1,4 +1,4 @@
-const CACHE_NAME = 'studyroom-feedback-beta12';
+const CACHE_NAME = 'studyroom-feedback-beta13';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
