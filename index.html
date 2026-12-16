@@ -1427,6 +1427,15 @@ if (ONESIGNAL_APP_ID) {
  callAppsScriptPost({ action: 'listHistory', teacherToken: state.cloudConfig.teacherToken })
  ]);
  }
+ if (combined && !combined.ok && combined.error && combined.error.includes('선생님')) {
+ state.teacherUnlocked = false;
+ state.cloudConfig.teacherToken = '';
+ sessionStorage.removeItem(STORAGE_KEYS.TEACHER_SESSION);
+ sessionStorage.removeItem(STORAGE_KEYS.TEACHER_UNLOCKED);
+ renderTeacherGateOrWorkspace();
+ showToast('선생님 로그인이 만료됐습니다. 다시 로그인해 주세요.', 'error');
+ return;
+ }
  if (studentsRes && studentsRes.ok && Array.isArray(studentsRes.students)) {
  const localById = {};
  state.students.forEach(st => { localById[st.id] = st; });
