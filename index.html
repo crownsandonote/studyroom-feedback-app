@@ -2912,16 +2912,13 @@ ${mediaSentence}`);
 
 
  function resetAllAppData() {
- openConfirmModal('전체 데이터 초기화', '저장된 모든 데이터를 초기화하시겠습니까?', () => {
- Object.values(STORAGE_KEYS).forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
- state.cloudConfig = { enabled: Boolean(DEFAULT_API_URL), apiUrl: DEFAULT_API_URL, teacherToken: '' };
- state.teacherProfile = null;
- state.teacherUnlocked = false;
+ openConfirmModal('화면 데이터 초기화', '이 기기에 저장된 화면 데이터만 초기화하시겠습니까? 선생님 로그인과 서버 원생 정보는 유지됩니다.', () => {
+ [STORAGE_KEYS.STUDENTS, STORAGE_KEYS.HISTORY, STORAGE_KEYS.COMMON_LESSON, STORAGE_KEYS.CUSTOM_TAGS].forEach(k => localStorage.removeItem(k));
  state.drafts = {};
- state.parentSession = null;
- loadAppData();
+ state.history = [];
  renderTeacherWorkspace();
- showToast('모든 데이터가 초기화되었습니다.', 'info');
+ refreshTeacherDataFromServer(false);
+ showToast('화면 데이터가 초기화됐습니다. 서버 정보를 다시 불러옵니다.', 'info');
  });
  }
 
