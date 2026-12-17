@@ -1899,7 +1899,7 @@ ${mediaSentence}`);
  const classes = ['전체', ...['월','화','수','목','금','토','일'].filter(d => state.students.some(st => (st.weekdays || '').split(',').includes(d))).map(d => d + '요일')];
  if (!classes.includes(selectedClassTab)) selectedClassTab = '전체';
  classes.forEach(className => {
- const count = className === '전체' ? state.students.length : state.students.filter(st => (st.weekdays || '').split(',').includes(className.replace('요일',''))).length;
+ const count = className === '전체' ? state.students.filter(st => ['재원','체험'].includes(st.status || '재원')).length : state.students.filter(st => ['재원','체험'].includes(st.status || '재원') && (st.weekdays || '').split(',').includes(className.replace('요일',''))).length;
  const tab = document.createElement('button');
  tab.type = 'button';
  tab.onclick = () => selectClassTab(className);
@@ -1932,7 +1932,7 @@ ${mediaSentence}`);
  return;
  }
 
- state.students.filter(student => (selectedClassTab === '전체' || (student.weekdays || '').split(',').includes(selectedClassTab.replace('요일',''))) && (selectedClassTab === '전체' || selectedSubClassTab === '전체 반' || (student.grade || '반 미지정') === selectedSubClassTab)).forEach(student => {
+ state.students.filter(student => ['재원','체험'].includes(student.status || '재원') && (selectedClassTab === '전체' || (student.weekdays || '').split(',').includes(selectedClassTab.replace('요일',''))) && (selectedClassTab === '전체' || selectedSubClassTab === '전체 반' || (student.grade || '반 미지정') === selectedSubClassTab)).forEach(student => {
  const draft = ensureStudentDraft(student.id);
  const isActive = student.id === state.activeStudentId;
  const totalMediaCount = draft.mediaFiles.length + (draft.externalMedia || []).length;
