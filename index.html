@@ -166,6 +166,9 @@ if (ONESIGNAL_APP_ID) {
  <button type="button" onclick="switchTab('attendance')" id="tab-btn-attendance" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-white transition-all">
  📊 출석 현황
  </button>
+ <button type="button" onclick="switchTab('fees')" id="tab-btn-fees" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-white transition-all">
+ 💰 회비·원생관리
+ </button>
  <button type="button" onclick="openStudentManageModal()" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-white transition-all">
  👧 원생·코드 발급
  </button>
@@ -610,6 +613,24 @@ if (ONESIGNAL_APP_ID) {
  </div>
  </div>
 
+ <section id="view-fees" class="hidden space-y-5 max-w-6xl mx-auto px-4">
+ <div class="bg-white rounded-3xl p-5 sm:p-6 border border-ivory-200 shadow-xs space-y-4">
+ <div class="flex flex-wrap items-center justify-between gap-3">
+ <div>
+ <h2 class="text-lg font-bold text-navy-800">💰 회비·원생관리</h2>
+ <p class="text-xs text-slate-500">선생님 화면에서만 보입니다. 달을 고르고 납부를 체크해 주세요.</p>
+ </div>
+ <input type="month" id="fee-month" onchange="loadFees()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-ivory-50 text-sm font-semibold text-navy-800" />
+ </div>
+ <div id="fee-summary" class="text-sm font-bold text-navy-800"></div>
+ <div id="fee-list" class="space-y-2"></div>
+ <div>
+ <h3 class="text-sm font-extrabold text-navy-800 mb-2">🌱 체험수업 원생</h3>
+ <div id="trial-list" class="space-y-2"></div>
+ </div>
+ </div>
+ </section>
+
  </main>
 
  <footer id="app-footer" class="py-5 text-center text-xs text-slate-400 border-t border-ivory-200 bg-white/60 mt-10">
@@ -701,6 +722,21 @@ if (ONESIGNAL_APP_ID) {
  <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="금" class="mr-1">금</label>
  <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="토" class="mr-1">토</label>
  <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold"><input type="checkbox" value="일" class="mr-1">일</label>
+ </div>
+ </div>
+ <div class="grid grid-cols-2 gap-2">
+ <div>
+ <label for="form-student-status" class="block text-xs font-semibold text-slate-600 mb-1">원생 상태</label>
+ <select id="form-student-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold">
+ <option value="재원">재원</option>
+ <option value="체험">체험수업</option>
+ <option value="휴원">휴원</option>
+ <option value="퇴원">퇴원</option>
+ </select>
+ </div>
+ <div>
+ <label for="form-student-fee" class="block text-xs font-semibold text-slate-600 mb-1">월 회비(원)</label>
+ <input type="number" id="form-student-fee" min="0" step="1000" placeholder="예: 150000" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold" />
  </div>
  </div>
  <div>
@@ -1514,6 +1550,8 @@ if (ONESIGNAL_APP_ID) {
  salutation: st.salutation || '',
  pin: (localById[String(st.student_id)] && localById[String(st.student_id)].pin) || '설정됨',
  weekdays: st.weekdays || '',
+ status: st.status || '재원',
+ feeAmount: st.fee_amount || '',
  note: st.note || (localById[String(st.student_id)] && localById[String(st.student_id)].note) || ''
  }));
  state.students.forEach(st => ensureStudentDraft(st.id));
@@ -2105,7 +2143,7 @@ ${mediaSentence}`);
  }
 
  function switchTab(tabName) {
- ['write', 'history', 'attendance'].forEach(name => {
+ ['write', 'history', 'attendance', 'fees'].forEach(name => {
  const view = document.getElementById(`view-${name}`);
  const btn = document.getElementById(`tab-btn-${name}`);
  if (name === tabName) {
@@ -2121,6 +2159,11 @@ ${mediaSentence}`);
  renderHistoryFilterOptions();
  renderHistoryList();
  refreshTeacherDataFromServer(false);
+ }
+ if (tabName === 'fees') {
+ const monthInput = document.getElementById('fee-month');
+ if (monthInput && !monthInput.value) monthInput.value = new Date().toISOString().slice(0, 7);
+ loadFees();
  }
  if (tabName === 'attendance') {
  const dateInput = document.getElementById('attendance-date');
@@ -2909,6 +2952,8 @@ ${mediaSentence}`);
  const salutation = `${name} ${salutationType}`;
  const note = document.getElementById('form-student-note').value.trim();
  const weekdays = Array.from(document.querySelectorAll('#form-student-weekdays input:checked')).map(el => el.value).join(',');
+ const status = document.getElementById('form-student-status').value;
+ const feeAmount = document.getElementById('form-student-fee').value;
 
  if (!name || !grade || !code) {
  showToast('이름, 반, 원생 고유ID를 입력해 주세요.', 'error');
@@ -2942,6 +2987,8 @@ ${mediaSentence}`);
  salutation: salutation,
  note: note,
  weekdays: weekdays,
+ status: status,
+ fee_amount: feeAmount,
  pin: pin,
  active: true
  }
@@ -2961,12 +3008,12 @@ ${mediaSentence}`);
  if (editId) {
  const idx = state.students.findIndex(s => s.id === editId);
  if (idx > -1) {
- state.students[idx] = { ...state.students[idx], name, grade, age, enrolledDate, weekdays, code, pin, salutation, note };
+ state.students[idx] = { ...state.students[idx], name, grade, age, enrolledDate, weekdays, status, feeAmount, code, pin, salutation, note };
  ensureStudentDraft(editId).isManuallyEdited = false;
  showToast(`✅ ${name} 학생 수정이 완료됐습니다.`);
  }
  } else {
- const newStudent = { id: studentId, name, grade, age, enrolledDate, weekdays, code, pin, salutation, note };
+ const newStudent = { id: studentId, name, grade, age, enrolledDate, weekdays, status, feeAmount, code, pin, salutation, note };
  state.students.push(newStudent);
  ensureStudentDraft(newStudent.id);
  if (!state.activeStudentId) state.activeStudentId = newStudent.id;
@@ -2995,6 +3042,8 @@ ${mediaSentence}`);
  document.getElementById('form-student-salutation').value = (st.salutation || '').includes('아버님') ? '아버님' : '어머님';
  document.getElementById('form-student-note').value = st.note || '';
  document.querySelectorAll('#form-student-weekdays input').forEach(el => { el.checked = (st.weekdays || '').split(',').includes(el.value); });
+ document.getElementById('form-student-status').value = st.status || '재원';
+ document.getElementById('form-student-fee').value = st.feeAmount || '';
 
  document.getElementById('student-form-submit-btn').textContent = '수정 완료';
  document.getElementById('student-form-cancel-btn').classList.remove('hidden');
@@ -3090,6 +3139,42 @@ ${mediaSentence}`);
  showToast('문구 저장 실패: ' + e.message, 'error');
  }
  btn.disabled = false; btn.textContent = '저장하기';
+ }
+
+ let feeRecords = [];
+ async function loadFees() {
+ if (!isCloudReady() || !state.cloudConfig.teacherToken) return;
+ const res = await callAppsScriptPost({ action: 'listPayments', teacherToken: state.cloudConfig.teacherToken });
+ if (res && res.ok) feeRecords = res.records || [];
+ renderFees();
+ }
+ function renderFees() {
+ const month = document.getElementById('fee-month').value;
+ const list = document.getElementById('fee-list');
+ const trial = document.getElementById('trial-list');
+ const regular = state.students.filter(st => (st.status || '재원') === '재원');
+ const trials = state.students.filter(st => st.status === '체험');
+ let paidCount = 0, paidSum = 0;
+ list.innerHTML = regular.map(st => {
+ const rec = feeRecords.find(r => r.month === month && String(r.student_id) === String(st.id));
+ const paid = rec && String(rec.paid) === 'true';
+ if (paid) { paidCount++; paidSum += Number(rec.amount || st.feeAmount || 0); }
+ const amount = Number(st.feeAmount || 0).toLocaleString();
+ return '<div class="flex flex-wrap items-center justify-between gap-2 bg-ivory-50 rounded-xl px-3 py-2 border border-ivory-200"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.grade || '') + ' · ' + amount + '원</p></div>' +
+ '<button type="button" onclick="toggleFee(\'' + st.id + '\',' + (!paid) + ')" class="px-3 py-1.5 rounded-lg text-xs font-bold ' + (paid ? 'bg-mint-500 text-white' : 'bg-white text-slate-600 border border-ivory-200') + '">' + (paid ? '✅ 납부완료' : '미납') + '</button></div>';
+ }).join('') || '<p class="text-xs text-slate-400">재원 원생이 없습니다.</p>';
+ document.getElementById('fee-summary').textContent = month + ' 납부 ' + paidCount + '/' + regular.length + '명 · 합계 ' + paidSum.toLocaleString() + '원';
+ trial.innerHTML = trials.map(st =>
+ '<div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 rounded-xl px-3 py-2 border border-amber-100"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.grade || '') + (st.weekdays ? ' · ' + escapeHtml(st.weekdays) + '요일' : '') + (st.note ? ' · ' + escapeHtml(st.note) : '') + '</p></div></div>'
+ ).join('') || '<p class="text-xs text-slate-400">체험수업 원생이 없습니다.</p>';
+ }
+ async function toggleFee(studentId, paid) {
+ const month = document.getElementById('fee-month').value;
+ const st = state.students.find(s => String(s.id) === String(studentId));
+ showToast('저장 중입니다...', 'info');
+ const res = await callAppsScriptPost({ action: 'savePayment', teacherToken: state.cloudConfig.teacherToken, month, studentId, paid, amount: st ? st.feeAmount : '' });
+ if (res && res.ok) { showToast(paid ? '✅ 납부완료로 저장됐습니다.' : '미납으로 저장됐습니다.'); loadFees(); }
+ else showToast('저장 실패: ' + (res?.error || '오류'), 'error');
  }
 
  function resetAllAppData() {
