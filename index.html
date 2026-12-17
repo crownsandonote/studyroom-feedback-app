@@ -631,7 +631,11 @@ if (ONESIGNAL_APP_ID) {
  <h2 class="text-lg font-bold text-navy-800">🗓️ 수업시간표</h2>
  <p class="text-xs text-slate-500">선생님 화면에서만 보입니다. 요일과 반 시간 기준으로 주간 표에 표시됩니다.</p>
  </div>
+ <div class="flex items-center gap-2">
+ <button type="button" onclick="setTimetableMode('week')" id="tt-week" class="px-3 py-2 rounded-xl bg-mint-500 text-white text-xs font-bold">주시간표</button>
+ <button type="button" onclick="setTimetableMode('month')" id="tt-month" class="px-3 py-2 rounded-xl bg-white border border-ivory-200 text-xs font-bold">월시간표</button>
  <input type="month" id="timetable-month" onchange="renderTimetable()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-ivory-50 text-sm font-semibold text-navy-800" />
+ </div>
  </div>
  <div id="timetable-calendar" class="overflow-x-auto w-full"></div>
  </div>
@@ -3196,9 +3200,34 @@ ${mediaSentence}`);
  btn.disabled = false; btn.textContent = '저장하기';
  }
 
+ let timetableMode = 'week';
+ function setTimetableMode(mode) {
+ timetableMode = mode;
+ document.getElementById('tt-week').className = 'px-3 py-2 rounded-xl text-xs font-bold ' + (mode === 'week' ? 'bg-mint-500 text-white' : 'bg-white border border-ivory-200');
+ document.getElementById('tt-month').className = 'px-3 py-2 rounded-xl text-xs font-bold ' + (mode === 'month' ? 'bg-mint-500 text-white' : 'bg-white border border-ivory-200');
+ renderTimetable();
+ }
+ function renderMonthTimetable(cal) {
+ const month = document.getElementById('timetable-month').value || new Date().toISOString().slice(0, 7);
+ const [y, m] = month.split('-').map(Number);
+ const first = new Date(y, m - 1, 1);
+ const last = new Date(y, m, 0);
+ const days = ['일','월','화','수','목','금','토'];
+ let html = '<div class="grid grid-cols-7 gap-1.5">' + days.map(d => '<div class="text-center text-xs font-extrabold text-slate-500 py-1">' + d + '</div>').join('');
+ for (let i = 0; i < first.getDay(); i++) html += '<div></div>';
+ for (let date = 1; date <= last.getDate(); date++) {
+ const day = days[new Date(y, m - 1, date).getDay()];
+ const students = state.students.filter(st => (st.status || '재원') === '재원' && (st.weekdays || '').split(',').includes(day));
+ const lines = students.map(st => '<p class="text-[10px] leading-tight">' + escapeHtml(st.grade || '') + ' ' + escapeHtml(st.name) + '</p>').join('');
+ html += '<div class="min-h-20 rounded-xl border border-ivory-200 bg-ivory-50 p-1.5"><p class="text-xs font-extrabold text-navy-800">' + date + '</p>' + lines + '</div>';
+ }
+ cal.innerHTML = html + '</div>';
+ }
+
  function renderTimetable() {
  const cal = document.getElementById('timetable-calendar');
  if (!cal) return;
+ if (timetableMode === 'month') { renderMonthTimetable(cal); return; }
  const days = ['월','화','수','목','금','토','일'];
  const parseTime = g => {
  const m = String(g || '').match(/(\d{1,2})[:시]\s*(\d{1,2})?\s*분?/);
