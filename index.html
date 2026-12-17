@@ -283,6 +283,7 @@ if (ONESIGNAL_APP_ID) {
  <p class="text-sm font-extrabold text-navy-800">📅 이번 달 출석</p>
  <div id="parent-attendance" class="flex flex-wrap gap-1.5 mt-2 text-xs font-bold text-slate-500">불러오는 중입니다.</div>
  </div>
+ <div id="parent-gallery" class="hidden bg-white rounded-3xl p-4 border border-ivory-200"><p class="text-sm font-bold text-navy-800 mb-2">🖼️ 사진 모아보기</p><div id="parent-gallery-grid" class="grid grid-cols-3 gap-2"></div></div>
  <div id="parent-notice" class="hidden bg-amber-50 border border-amber-200 rounded-3xl p-4">
  <p class="text-sm font-extrabold text-navy-800">📢 공지사항</p>
  <p id="parent-notice-text" class="text-sm text-slate-700 whitespace-pre-wrap mt-1"></p>
@@ -1561,9 +1562,8 @@ if (ONESIGNAL_APP_ID) {
  }
  if (studentsRes && studentsRes.ok && Array.isArray(studentsRes.students)) {
  const localById = {};
- const q = (document.getElementById('student-search')?.value || '').trim();
- state.students.filter(st => !q || st.name.includes(q) || (st.code||'').includes(q)).forEach(st => { localById[st.id] = st; });
- state.students = studentsRes.students.filter(st => st.active !== false).map(st => ({
+ state.students.forEach(st => { localById[st.id] = st; });
+ state.students = studentsRes.students.map(st => ({
  id: String(st.student_id),
  name: st.student_name || '',
  grade: st.class_name || '',
@@ -2930,7 +2930,8 @@ ${mediaSentence}`);
  }
 
  container.innerHTML = '';
- state.students.forEach(st => {
+ const q = (document.getElementById('student-search')?.value || '').trim();
+ state.students.filter(st => !q || st.name.includes(q) || (st.code||'').includes(q)).forEach(st => {
  const card = document.createElement('div');
  card.className = 'p-3.5 rounded-2xl border border-ivory-200 bg-ivory-50/80 flex flex-wrap items-center justify-between gap-2.5';
  card.innerHTML = `
@@ -3556,6 +3557,10 @@ ${mediaSentence}`);
  function renderParentPostsList() {
  const container = document.getElementById('parent-posts-container');
  const posts = state.parentSession?.posts || [];
+ const gallery = document.getElementById('parent-gallery');
+ const grid = document.getElementById('parent-gallery-grid');
+ const photos = posts.flatMap(post => (post.media || []).filter(m => m.media_type === 'photo' || m.type === 'photo'));
+ if (gallery && grid) { gallery.classList.toggle('hidden', photos.length === 0); grid.innerHTML = photos.slice(0, 30).map(m => `<img src="${escapeHtml(m.view_url || m.url || '')}" class="w-full h-24 object-cover rounded-xl" loading="lazy" />`).join(''); }
 
  if (posts.length === 0) {
  container.innerHTML = `
