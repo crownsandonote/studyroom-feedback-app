@@ -3036,6 +3036,12 @@ ${mediaSentence}`);
  BASE_TAGS.forEach(tag => { if (phrases[tag.id]) tag.phrase = phrases[tag.id]; });
  } catch (e) {}
  }
+ if (settings.tagLabels) {
+ try {
+ const labels = JSON.parse(settings.tagLabels);
+ BASE_TAGS.forEach(tag => { if (labels[tag.id]) tag.label = labels[tag.id]; });
+ } catch (e) {}
+ }
  }
  async function loadTextSettings() {
  try {
@@ -3048,7 +3054,7 @@ ${mediaSentence}`);
  document.getElementById('setting-app-subtitle').value = document.getElementById('app-subtitle').textContent.trim();
  document.getElementById('setting-app-footer').value = document.getElementById('app-footer').textContent.trim();
  document.getElementById('setting-tag-list').innerHTML = BASE_TAGS.map(tag =>
- '<div><label class="block text-[11px] font-bold text-slate-500 mb-0.5">' + escapeHtml(tag.label) + '</label>' +
+ '<div class="space-y-1"><input type="text" data-tag-label="' + tag.id + '" value="' + escapeHtml(tag.label) + '" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />' +
  '<input type="text" data-tag-id="' + tag.id + '" value="' + escapeHtml(tag.phrase) + '" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" /></div>'
  ).join('');
  const m = document.getElementById('text-settings-modal');
@@ -3065,7 +3071,8 @@ ${mediaSentence}`);
  appTitle: document.getElementById('setting-app-title').value.trim(),
  appSubtitle: document.getElementById('setting-app-subtitle').value.trim(),
  appFooter: document.getElementById('setting-app-footer').value.trim(),
- tagPhrases: JSON.stringify(Object.fromEntries(Array.from(document.querySelectorAll('#setting-tag-list input')).map(el => [el.dataset.tagId, el.value.trim()])))
+ tagPhrases: JSON.stringify(Object.fromEntries(Array.from(document.querySelectorAll('#setting-tag-list input[data-tag-id]')).map(el => [el.dataset.tagId, el.value.trim()]))),
+ tagLabels: JSON.stringify(Object.fromEntries(Array.from(document.querySelectorAll('#setting-tag-list input[data-tag-label]')).map(el => [el.dataset.tagLabel, el.value.trim()])))
  };
  try {
  const res = await callAppsScriptPost({ action: 'saveSettings', teacherToken: state.cloudConfig.teacherToken, settings });
