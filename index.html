@@ -166,6 +166,9 @@ if (ONESIGNAL_APP_ID) {
  <button type="button" onclick="switchTab('attendance')" id="tab-btn-attendance" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-white transition-all">
  📊 출석 현황
  </button>
+ <button type="button" onclick="switchTab('timetable')" id="tab-btn-timetable" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-white transition-all">
+ 🗓️ 수업시간표
+ </button>
  <button type="button" onclick="switchTab('fees')" id="tab-btn-fees" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-white transition-all">
  💰 회비·원생관리
  </button>
@@ -620,6 +623,19 @@ if (ONESIGNAL_APP_ID) {
 
  </div>
  </div>
+
+ <section id="view-timetable" class="hidden space-y-5 max-w-6xl mx-auto px-4">
+ <div class="bg-white rounded-3xl p-5 sm:p-6 border border-ivory-200 shadow-xs space-y-4">
+ <div class="flex flex-wrap items-center justify-between gap-3">
+ <div>
+ <h2 class="text-lg font-bold text-navy-800">🗓️ 수업시간표</h2>
+ <p class="text-xs text-slate-500">선생님 화면에서만 보입니다. 요일과 반 시간 기준으로 달력에 표시됩니다.</p>
+ </div>
+ <input type="month" id="timetable-month" onchange="renderTimetable()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-ivory-50 text-sm font-semibold text-navy-800" />
+ </div>
+ <div id="timetable-calendar" class="grid grid-cols-7 gap-1.5 w-full"></div>
+ </div>
+ </section>
 
  <section id="view-fees" class="hidden space-y-5 max-w-6xl mx-auto px-4">
  <div class="bg-white rounded-3xl p-5 sm:p-6 border border-ivory-200 shadow-xs space-y-4">
@@ -2158,7 +2174,7 @@ ${mediaSentence}`);
  }
 
  function switchTab(tabName) {
- ['write', 'history', 'attendance', 'fees'].forEach(name => {
+ ['write', 'history', 'attendance', 'timetable', 'fees'].forEach(name => {
  const view = document.getElementById(`view-${name}`);
  const btn = document.getElementById(`tab-btn-${name}`);
  if (name === tabName) {
@@ -2174,6 +2190,11 @@ ${mediaSentence}`);
  renderHistoryFilterOptions();
  renderHistoryList();
  refreshTeacherDataFromServer(false);
+ }
+ if (tabName === 'timetable') {
+ const m = document.getElementById('timetable-month');
+ if (m && !m.value) m.value = new Date().toISOString().slice(0, 7);
+ renderTimetable();
  }
  if (tabName === 'fees') {
  const monthInput = document.getElementById('fee-month');
@@ -3163,6 +3184,27 @@ ${mediaSentence}`);
  showToast('문구 저장 실패: ' + e.message, 'error');
  }
  btn.disabled = false; btn.textContent = '저장하기';
+ }
+
+ function renderTimetable() {
+ const cal = document.getElementById('timetable-calendar');
+ const month = document.getElementById('timetable-month').value;
+ if (!cal || !month) return;
+ const [y, m] = month.split('-').map(Number);
+ const first = new Date(y, m - 1, 1);
+ const last = new Date(y, m, 0);
+ const days = ['일','월','화','수','목','금','토'];
+ let html = days.map(d => '<div class="text-center text-xs font-extrabold text-slate-500 py-1">' + d + '</div>').join('');
+ for (let i = 0; i < first.getDay(); i++) html += '<div></div>';
+ for (let date = 1; date <= last.getDate(); date++) {
+ const day = days[new Date(y, m - 1, date).getDay()];
+ const students = state.students.filter(st => (st.status || '재원') === '재원' && (st.weekdays || '').split(',').includes(day));
+ const groups = {};
+ students.forEach(st => { const g = st.grade || '반 미지정'; (groups[g] = groups[g] || []).push(st.name); });
+ const lines = Object.keys(groups).sort().map(g => '<p class="text-[10px] leading-tight"><strong>' + escapeHtml(g) + '</strong> ' + escapeHtml(groups[g].join(', ')) + '</p>').join('');
+ html += '<div class="min-h-20 rounded-xl border border-ivory-200 bg-ivory-50 p-1.5"><p class="text-xs font-extrabold text-navy-800">' + date + '</p>' + lines + '</div>';
+ }
+ cal.innerHTML = html;
  }
 
  let feeRecords = [];
