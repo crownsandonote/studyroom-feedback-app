@@ -2940,7 +2940,7 @@ ${mediaSentence}`);
  <div class="flex flex-wrap items-center gap-1.5">
  <h4 class="font-bold text-navy-800 text-sm">${escapeHtml(st.name)}</h4>
  <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] text-slate-600">${escapeHtml(st.grade)}</span>
- <span class="px-2 py-0.5 rounded-md bg-navy-800 text-white text-[11px] font-bold">코드:${escapeHtml(st.code)} / PIN:${st.pin ? '설정됨' : '미설정'}</span>
+ <span class="px-2 py-0.5 rounded-md bg-navy-800 text-white text-[11px] font-bold">코드:${escapeHtml(st.code)} / PIN:${st.pin ? '설정됨' : '미설정'} / ${escapeHtml(st.status || '재원')}</span>
  </div>
  <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(st.note || '특이사항 없음')}</p>
  </div>
