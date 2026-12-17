@@ -278,6 +278,10 @@ if (ONESIGNAL_APP_ID) {
 
  <!-- 2. 로그인 완료 후 자녀 전용 피드백 타임라인 -->
  <div id="parent-feed-view" class="hidden space-y-5">
+ <div class="bg-white rounded-3xl p-4 border border-ivory-200 shadow-xs">
+ <p class="text-sm font-extrabold text-navy-800">📅 이번 달 출석</p>
+ <div id="parent-attendance" class="flex flex-wrap gap-1.5 mt-2 text-xs font-bold text-slate-500">불러오는 중입니다.</div>
+ </div>
  <div id="parent-notice" class="hidden bg-amber-50 border border-amber-200 rounded-3xl p-4">
  <p class="text-sm font-extrabold text-navy-800">📢 공지사항</p>
  <p id="parent-notice-text" class="text-sm text-slate-700 whitespace-pre-wrap mt-1"></p>
@@ -3322,6 +3326,23 @@ ${mediaSentence}`);
  }
  }
 
+ async function loadParentAttendance() {
+ const box = document.getElementById('parent-attendance');
+ if (!box || !state.parentSession) return;
+ try {
+ const res = await callAppsScriptPost({ action: 'getParentAttendance', token: state.parentSession.token });
+ if (!res || !res.ok) throw new Error('오류');
+ const month = new Date().toISOString().slice(0, 7);
+ const records = (res.records || []).filter(r => r.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
+ box.innerHTML = records.length ? records.map(r => {
+ const cls = r.status === '출석' ? 'bg-mint-500 text-white' : r.status === '지각' ? 'bg-amber-400 text-white' : 'bg-rose-500 text-white';
+ return '<span class="px-2 py-1 rounded-lg ' + cls + '">' + r.date.slice(5).replace('-', '/') + ' ' + r.status + '</span>';
+ }).join('') : '이번 달 출석 기록이 없습니다.';
+ } catch (e) {
+ box.textContent = '출석 기록을 불러오지 못했습니다.';
+ }
+ }
+
  function renderParentPortal() {
  loadTextSettings();
  updateConnectionStatusBadge();
@@ -3353,6 +3374,7 @@ ${mediaSentence}`);
 
  loginCard.classList.add('hidden');
  feedView.classList.remove('hidden');
+ loadParentAttendance();
 
  const stu = state.parentSession.student;
  document.getElementById('parent-child-avatar').textContent = (stu.student_name || '원').slice(0, 1);
