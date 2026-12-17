@@ -784,6 +784,7 @@ if (ONESIGNAL_APP_ID) {
  </button>
  </div>
  </div>
+ <input id="student-search" type="text" placeholder="원생 이름 검색" oninput="renderStudentsManagementList()" class="w-full px-3 py-2 mb-2 rounded-xl border border-slate-200 text-sm" />
  <div id="students-list-container" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
  </div>
  </div>
@@ -1560,7 +1561,8 @@ if (ONESIGNAL_APP_ID) {
  }
  if (studentsRes && studentsRes.ok && Array.isArray(studentsRes.students)) {
  const localById = {};
- state.students.forEach(st => { localById[st.id] = st; });
+ const q = (document.getElementById('student-search')?.value || '').trim();
+ state.students.filter(st => !q || st.name.includes(q) || (st.code||'').includes(q)).forEach(st => { localById[st.id] = st; });
  state.students = studentsRes.students.filter(st => st.active !== false).map(st => ({
  id: String(st.student_id),
  name: st.student_name || '',
