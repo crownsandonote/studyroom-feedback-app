@@ -678,7 +678,7 @@ if (ONESIGNAL_APP_ID) {
  <input id="setting-app-footer" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
  <div>
  <label class="block text-xs font-semibold text-slate-600 mb-1">공지사항</label>
- <textarea id="setting-notice" rows="3" placeholder="학부모 화면 맨 위에 보입니다. 비워 두면 숨겨집니다." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea><button type="button" onclick="sendNoticePush()" class="mt-2 px-3 py-2 rounded-xl bg-navy-800 text-white text-xs font-bold">🔔 공지 알림 전체 발송</button>
+ <textarea id="setting-notice" rows="3" placeholder="학부모 화면 맨 위에 보입니다. 비워 두면 숨겨집니다." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea><button type="button" onclick="sendNoticePush(this)" class="mt-2 px-3 py-2 rounded-xl bg-navy-800 text-white text-xs font-bold">🔔 공지 알림 전체 발송</button>
  </div>
  <div>
  <p class="block text-xs font-semibold text-slate-600 mb-1">태그 문구</p>
@@ -3153,7 +3153,7 @@ ${mediaSentence}`);
  const m = document.getElementById('text-settings-modal');
  m.classList.add('hidden'); m.classList.remove('flex');
  }
- async function sendNoticePush() {
+ async function sendNoticePush(btn) { if (btn) btn.disabled = true;
  const text = document.getElementById('setting-notice').value.trim();
  if (!text) { showToast('공지사항을 먼저 적어 주세요.', 'error'); return; }
  if (!confirm('모든 학부모에게 공지 알림을 보낼까요?')) return;
@@ -3161,7 +3161,7 @@ ${mediaSentence}`);
  const res = await callAppsScriptPost({ action: 'sendNoticePush', teacherToken: state.cloudConfig.teacherToken, text });
  if (res && res.ok) showToast('✅ ' + res.sent + '명에게 공지 알림을 보냈습니다.');
  else showToast('알림 발송 실패', 'error');
- } catch (e) { showToast('알림 발송 실패: ' + e.message, 'error'); }
+ } catch (e) { showToast('알림 발송 실패: ' + e.message, 'error'); } if (btn) btn.disabled = false;
  }
 
  async function saveTextSettings() {
