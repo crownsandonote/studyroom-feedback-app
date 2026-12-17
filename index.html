@@ -2283,7 +2283,7 @@ ${mediaSentence}`);
  if (students.length === 0) html += '<p class="text-xs text-slate-400">수업 원생이 없습니다.</p>';
  students.forEach(student => {
  const rec = attendanceRecords.find(r => r.date === date && String(r.student_id) === String(student.id));
- const buttons = ['출석','지각','결석'].map(status => {
+ const buttons = ['출석','지각','결석','보강'].map(status => {
  const active = rec && rec.status === status;
  const cls = active ? (status === '출석' ? 'bg-mint-500 text-white' : status === '지각' ? 'bg-amber-400 text-white' : 'bg-rose-500 text-white') : 'bg-white text-slate-600 border border-ivory-200';
  return '<button type="button" onclick="saveAttendanceDate(\'' + student.id + '\',\'' + status + '\',\'' + date + '\')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ' + cls + '">' + status + '</button>';
@@ -3421,7 +3421,7 @@ ${mediaSentence}`);
  const month = new Date().toISOString().slice(0, 7);
  const records = (res.records || []).filter(r => r.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
  box.innerHTML = records.length ? records.map(r => {
- const cls = r.status === '출석' ? 'bg-mint-500 text-white' : r.status === '지각' ? 'bg-amber-400 text-white' : 'bg-rose-500 text-white';
+ const cls = r.status === '출석' ? 'bg-mint-500 text-white' : r.status === '지각' ? 'bg-amber-400 text-white' : r.status === '보강' ? 'bg-sky-500 text-white' : 'bg-rose-500 text-white';
  return '<span class="px-2 py-1 rounded-lg ' + cls + '">' + r.date.slice(5).replace('-', '/') + ' ' + r.status + '</span>';
  }).join('') : '이번 달 출석 기록이 없습니다.';
  } catch (e) {
