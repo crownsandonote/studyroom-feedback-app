@@ -3178,7 +3178,10 @@ ${mediaSentence}`);
  return '<div class="flex flex-wrap items-center justify-between gap-2 bg-ivory-50 rounded-xl px-3 py-2 border border-ivory-200"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.grade || '') + ' · ' + amount + '원</p></div>' +
  '<button type="button" onclick="toggleFee(\'' + st.id + '\',' + (!paid) + ')" class="px-3 py-1.5 rounded-lg text-xs font-bold ' + (paid ? 'bg-mint-500 text-white' : 'bg-white text-slate-600 border border-ivory-200') + '">' + (paid ? '✅ 납부완료' : '미납') + '</button></div>';
  }).join('') || '<p class="text-xs text-slate-400">재원 원생이 없습니다.</p>';
- document.getElementById('fee-summary').textContent = month + ' 납부 ' + paidCount + '/' + regular.length + '명 · 합계 ' + paidSum.toLocaleString() + '원';
+ const [y, m] = month.split('-').map(Number);
+ const prevLast = new Date(y, m - 1, 0);
+ const dueStart = new Date(y, m - 2, prevLast.getDate() - 6);
+ document.getElementById('fee-summary').textContent = month + ' 회비 납부 기간: 전월 마지막 주 ' + (dueStart.getMonth() + 1) + '/' + dueStart.getDate() + ' ~ ' + prevLast.getMonth() + 1 + '/' + prevLast.getDate() + ' · 납부 ' + paidCount + '/' + regular.length + '명 · 합계 ' + paidSum.toLocaleString() + '원';
  trial.innerHTML = trials.map(st =>
  '<div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 rounded-xl px-3 py-2 border border-amber-100"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.grade || '') + (st.weekdays ? ' · ' + escapeHtml(st.weekdays) + '요일' : '') + (st.note ? ' · ' + escapeHtml(st.note) : '') + '</p></div></div>'
  ).join('') || '<p class="text-xs text-slate-400">체험수업 원생이 없습니다.</p>';
