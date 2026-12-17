@@ -657,7 +657,7 @@ if (ONESIGNAL_APP_ID) {
  </div>
  <div class="grid grid-cols-2 gap-2">
  <div>
- <label for="form-student-grade" class="block text-xs font-semibold text-slate-600 mb-1">반 *</label>
+ <label for="form-student-grade" class="block text-xs font-semibold text-slate-600 mb-1">반(시간) *</label>
  <input type="text" id="form-student-grade" required placeholder="예: 월수반" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
  </div>
  <div>
@@ -1822,7 +1822,7 @@ ${mediaSentence}`);
 
  function selectClassTab(className) {
  selectedClassTab = className;
- const first = state.students.find(st => className === '전체' || (st.grade || '반 미지정') === className);
+ const first = state.students.find(st => className === '전체' || (st.weekdays || '').split(',').includes(className.replace('요일','')));
  if (first) state.activeStudentId = first.id;
  renderStudentSelectorBar();
  renderActiveStudentWorkspace();
@@ -1834,10 +1834,10 @@ ${mediaSentence}`);
  container.innerHTML = '';
  if (tabBar) {
  tabBar.innerHTML = '';
- const classes = ['전체', ...Array.from(new Set(state.students.map(st => st.grade || '반 미지정')))];
+ const classes = ['전체', ...['월','화','수','목','금','토','일'].filter(d => state.students.some(st => (st.weekdays || '').split(',').includes(d))).map(d => d + '요일')];
  if (!classes.includes(selectedClassTab)) selectedClassTab = '전체';
  classes.forEach(className => {
- const count = className === '전체' ? state.students.length : state.students.filter(st => (st.grade || '반 미지정') === className).length;
+ const count = className === '전체' ? state.students.length : state.students.filter(st => (st.weekdays || '').split(',').includes(className.replace('요일',''))).length;
  const tab = document.createElement('button');
  tab.type = 'button';
  tab.onclick = () => selectClassTab(className);
@@ -1852,7 +1852,7 @@ ${mediaSentence}`);
  return;
  }
 
- state.students.filter(student => selectedClassTab === '전체' || (student.grade || '반 미지정') === selectedClassTab).forEach(student => {
+ state.students.filter(student => selectedClassTab === '전체' || (student.weekdays || '').split(',').includes(selectedClassTab.replace('요일',''))).forEach(student => {
  const draft = ensureStudentDraft(student.id);
  const isActive = student.id === state.activeStudentId;
  const totalMediaCount = draft.mediaFiles.length + (draft.externalMedia || []).length;
