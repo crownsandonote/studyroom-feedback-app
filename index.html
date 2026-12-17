@@ -3218,7 +3218,7 @@ ${mediaSentence}`);
  const day = days[new Date(y, m - 1, date).getDay()];
  const students = state.students.filter(st => (st.status || '재원') === '재원' && (st.weekdays || '').split(',').includes(day));
  const lines = students.map(st => '<p class="text-[10px] leading-tight">' + escapeHtml(st.grade || '') + ' ' + escapeHtml(st.name) + '</p>').join('');
- html += '<div class="min-h-20 rounded-xl border border-ivory-200 bg-ivory-50 p-1.5"><p class="text-xs font-extrabold text-navy-800">' + date + '</p>' + lines + '</div>';
+ html += '<div class="min-h-20 rounded-xl border border-ivory-200 p-1.5 ' + (day === '토' ? 'bg-blue-50' : day === '일' ? 'bg-rose-50' : 'bg-ivory-50') + '"><p class="text-xs font-extrabold ' + (day === '토' ? 'text-blue-700' : day === '일' ? 'text-rose-700' : 'text-navy-800') + '">' + date + '</p>' + lines + '</div>';
  }
  cal.innerHTML = html + '</div>';
  }
@@ -3235,13 +3235,13 @@ ${mediaSentence}`);
  if (h < 12) h += 12;
  return h * 60 + min;
  };
- let html = '<table class="w-full text-xs border-collapse"><thead><tr><th class="border border-ivory-200 bg-ivory-50 p-2">시간</th>' + days.map(d => '<th class="border border-ivory-200 bg-ivory-50 p-2">' + d + '요일</th>').join('') + '</tr></thead><tbody>';
+ let html = '<table class="w-full text-xs border-collapse"><thead><tr><th class="border border-ivory-200 bg-ivory-50 p-2">시간</th>' + days.map(d => '<th class="border border-ivory-200 p-2 ' + (d === '토' ? 'bg-blue-50 text-blue-700' : d === '일' ? 'bg-rose-50 text-rose-700' : 'bg-ivory-50') + '">' + d + '요일</th>').join('') + '</tr></thead><tbody>';
  for (let t = 13 * 60; t <= 21 * 60 + 30; t += 30) {
  const label = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
  html += '<tr><td class="border border-ivory-200 p-2 font-bold whitespace-nowrap">' + label + '</td>';
  days.forEach(day => {
  const names = state.students.filter(st => (st.status || '재원') === '재원' && (st.weekdays || '').split(',').includes(day) && parseTime(st.grade) === t).map(st => st.name);
- html += '<td class="border border-ivory-200 p-2 align-top">' + escapeHtml(names.join(', ')) + '</td>';
+ html += '<td class="border border-ivory-200 p-2 align-top ' + (day === '토' ? 'bg-blue-50/60' : day === '일' ? 'bg-rose-50/60' : '') + '">' + escapeHtml(names.join(', ')) + '</td>';
  });
  html += '</tr>';
  }
