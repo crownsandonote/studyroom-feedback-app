@@ -652,7 +652,7 @@ if (ONESIGNAL_APP_ID) {
  </div>
  <div class="flex flex-wrap items-center justify-between gap-2">
  <div id="fee-summary" class="text-sm font-bold text-navy-800"></div>
- <button type="button" onclick="sendFeeReminder()" class="px-3.5 py-2 rounded-xl bg-navy-800 text-white text-xs font-bold">🔔 미납 학부모에게 알림 보내기</button>
+ <label class="text-xs font-bold"><input type="checkbox" id="fee-unpaid-only" onchange="renderFees()" class="mr-1">미납만 보기</label><button type="button" onclick="sendFeeReminder()" class="px-3.5 py-2 rounded-xl bg-navy-800 text-white text-xs font-bold">🔔 미납 학부모에게 알림 보내기</button>
  </div>
  <div id="fee-list" class="space-y-2"></div>
  <div>
@@ -1886,7 +1886,7 @@ ${mediaSentence}`);
  updateHistoryBadge();
  }
 
- let selectedClassTab = '전체';
+ let selectedClassTab = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'][new Date().getDay()];
  let selectedSubClassTab = '전체 반';
 
  function selectClassTab(className) {
@@ -1959,7 +1959,7 @@ ${mediaSentence}`);
 
  const badge = draft.isSent
  ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-mint-500 text-white">게시됨</span>`
- : `<span class="w-2 h-2 rounded-full ${isActive ? 'bg-amber-400' : 'bg-slate-300'}"></span>`;
+ : `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-400 text-white">미작성</span>`;
 
  const mediaPill = totalMediaCount > 0
  ? `<span class="text-[11px] px-1.5 py-0.5 rounded-lg ${isActive ? 'bg-white/20 text-white' : 'bg-sky-100 text-sky-800'}">📎${totalMediaCount}</span>`
@@ -3239,7 +3239,7 @@ ${mediaSentence}`);
  const month = document.getElementById('fee-month').value;
  const list = document.getElementById('fee-list');
  const trial = document.getElementById('trial-list');
- const regular = state.students.filter(st => (st.status || '재원') === '재원');
+ let regular = state.students.filter(st => (st.status || '재원') === '재원'); if (document.getElementById('fee-unpaid-only')?.checked) regular = regular.filter(st => { const r = feeRecords.find(x => String(x.month).slice(0,7) === month && String(x.student_id) === String(st.id)); return !(r && String(r.paid).toLowerCase() === 'true'); });
  const trials = state.students.filter(st => st.status === '체험');
  let paidCount = 0, paidSum = 0;
  list.innerHTML = regular.map(st => {
@@ -3255,7 +3255,7 @@ ${mediaSentence}`);
  const dueStart = new Date(y, m - 2, prevLast.getDate() - 6);
  document.getElementById('fee-summary').textContent = month + ' 회비 납부 기간: 전월 마지막 주 ' + (dueStart.getMonth() + 1) + '/' + dueStart.getDate() + ' ~ ' + (prevLast.getMonth() + 1) + '/' + prevLast.getDate() + ' · 납부 ' + paidCount + '/' + regular.length + '명 · 합계 ' + paidSum.toLocaleString() + '원';
  trial.innerHTML = trials.map(st =>
- '<div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 rounded-xl px-3 py-2 border border-amber-100"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.grade || '') + (st.weekdays ? ' · ' + escapeHtml(st.weekdays) + '요일' : '') + (st.note ? ' · ' + escapeHtml(st.note) : '') + '</p></div></div>'
+ '<div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 rounded-xl px-3 py-2 border border-amber-100"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.enrolledDate || '체험일 미입력') + ' · ' + escapeHtml(st.grade || '') + (st.weekdays ? ' · ' + escapeHtml(st.weekdays) + '요일' : '') + (st.note ? ' · ' + escapeHtml(st.note) : '') + '</p></div></div>'
  ).join('') || '<p class="text-xs text-slate-400">체험수업 원생이 없습니다.</p>';
  }
  async function sendFeeReminder() {
