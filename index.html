@@ -621,6 +621,11 @@ if (ONESIGNAL_APP_ID) {
  <input id="setting-app-subtitle" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
  <div><label class="block text-xs font-semibold text-slate-600 mb-1">맨 아래 문구</label>
  <input id="setting-app-footer" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+ <div>
+ <p class="block text-xs font-semibold text-slate-600 mb-1">태그 문구</p>
+ <p class="text-[11px] text-slate-400 mb-2">태그를 누르면 아래 문장이 피드백에 들어갑니다.</p>
+ <div id="setting-tag-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
+ </div>
  <div class="flex gap-2">
  <button type="button" onclick="closeTextSettingsModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-sm font-bold">취소</button>
  <button type="button" id="save-settings-btn" onclick="saveTextSettings()" class="flex-1 py-2.5 rounded-xl bg-mint-500 text-white text-sm font-bold">저장하기</button>
@@ -1454,7 +1459,7 @@ if (ONESIGNAL_APP_ID) {
  } else {
  parentContainer.classList.add('hidden');
  teacherContainer.classList.remove('hidden');
- headerCloudBtn.classList.remove('hidden');
+ headerCloudBtn.classList.add('hidden');
  document.getElementById('header-settings-btn').classList.remove('hidden');
 
  btnTeacher.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-navy-800 text-white shadow-2xs';
@@ -3004,6 +3009,12 @@ ${mediaSentence}`);
  if (settings.appTitle) { document.getElementById('app-title').textContent = settings.appTitle; document.title = settings.appTitle; }
  if (settings.appSubtitle) document.getElementById('app-subtitle').textContent = settings.appSubtitle;
  if (settings.appFooter !== undefined) document.getElementById('app-footer').textContent = settings.appFooter;
+ if (settings.tagPhrases) {
+ try {
+ const phrases = JSON.parse(settings.tagPhrases);
+ BASE_TAGS.forEach(tag => { if (phrases[tag.id]) tag.phrase = phrases[tag.id]; });
+ } catch (e) {}
+ }
  }
  async function loadTextSettings() {
  try {
@@ -3015,6 +3026,10 @@ ${mediaSentence}`);
  document.getElementById('setting-app-title').value = document.getElementById('app-title').textContent.trim();
  document.getElementById('setting-app-subtitle').value = document.getElementById('app-subtitle').textContent.trim();
  document.getElementById('setting-app-footer').value = document.getElementById('app-footer').textContent.trim();
+ document.getElementById('setting-tag-list').innerHTML = BASE_TAGS.map(tag =>
+ '<div><label class="block text-[11px] font-bold text-slate-500 mb-0.5">' + escapeHtml(tag.label) + '</label>' +
+ '<input type="text" data-tag-id="' + tag.id + '" value="' + escapeHtml(tag.phrase) + '" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" /></div>'
+ ).join('');
  const m = document.getElementById('text-settings-modal');
  m.classList.remove('hidden'); m.classList.add('flex');
  }
@@ -3028,7 +3043,8 @@ ${mediaSentence}`);
  const settings = {
  appTitle: document.getElementById('setting-app-title').value.trim(),
  appSubtitle: document.getElementById('setting-app-subtitle').value.trim(),
- appFooter: document.getElementById('setting-app-footer').value.trim()
+ appFooter: document.getElementById('setting-app-footer').value.trim(),
+ tagPhrases: JSON.stringify(Object.fromEntries(Array.from(document.querySelectorAll('#setting-tag-list input')).map(el => [el.dataset.tagId, el.value.trim()])))
  };
  try {
  const res = await callAppsScriptPost({ action: 'saveSettings', teacherToken: state.cloudConfig.teacherToken, settings });
