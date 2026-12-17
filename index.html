@@ -3247,7 +3247,7 @@ ${mediaSentence}`);
  const paid = rec && String(rec.paid).toLowerCase() === 'true';
  if (paid) { paidCount++; paidSum += Number(String(rec.amount || st.feeAmount || '0').split('|').reduce((a,b)=>a+Number(b||0),0)); }
  const parts = String(st.feeAmount || '').split('|'); const tuition = Number(parts[0] || 0); const material = Number(parts[1] || 0); const amount = (tuition || material) ? '수업료 ' + tuition.toLocaleString() + '원 · 재료비 ' + material.toLocaleString() + '원 · 합계 ' + (tuition + material).toLocaleString() + '원' : '회비 미입력';
- return '<div class="flex flex-wrap items-center justify-between gap-2 bg-ivory-50 rounded-xl px-3 py-2 border border-ivory-200"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.grade || '') + ' · ' + amount + '원</p></div>' +
+ return '<div class="flex flex-wrap items-center justify-between gap-2 bg-ivory-50 rounded-xl px-3 py-2 border border-ivory-200"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.grade || '') + ' · ' + amount + '</p></div>' +
  '<button type="button" onclick="toggleFee(\'' + st.id + '\',' + (!paid) + ')" class="px-3 py-1.5 rounded-lg text-xs font-bold ' + (paid ? 'bg-mint-500 text-white' : 'bg-white text-slate-600 border border-ivory-200') + '">' + (paid ? '✅ 납부완료' : '미납') + '</button></div>';
  }).join('') || '<p class="text-xs text-slate-400">재원 원생이 없습니다.</p>';
  const [y, m] = month.split('-').map(Number);
