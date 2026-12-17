@@ -766,8 +766,10 @@ if (ONESIGNAL_APP_ID) {
  </select>
  </div>
  <div>
- <label for="form-student-fee" class="block text-xs font-semibold text-slate-600 mb-1">월 회비(원)</label>
+ <label class="block text-xs font-semibold text-slate-600 mb-1">수업료(원)</label>
  <input type="number" id="form-student-fee" min="0" step="1000" placeholder="예: 150000" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold" />
+ <label class="block text-xs font-semibold text-slate-600 mb-1 mt-2">재료비(원)</label>
+ <input type="number" id="form-student-material" min="0" step="1000" placeholder="예: 10000" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold" />
  </div>
  </div>
  <div>
@@ -2991,7 +2993,7 @@ ${mediaSentence}`);
  const note = document.getElementById('form-student-note').value.trim();
  const weekdays = Array.from(document.querySelectorAll('#form-student-weekdays input:checked')).map(el => el.value).join(',');
  const status = document.getElementById('form-student-status').value;
- const feeAmount = document.getElementById('form-student-fee').value;
+ const feeAmount = document.getElementById('form-student-fee').value + '|' + document.getElementById('form-student-material').value;
 
  if (!name || !grade || !code) {
  showToast('이름, 반, 원생 고유ID를 입력해 주세요.', 'error');
@@ -3081,7 +3083,8 @@ ${mediaSentence}`);
  document.getElementById('form-student-note').value = st.note || '';
  document.querySelectorAll('#form-student-weekdays input').forEach(el => { el.checked = (st.weekdays || '').split(',').includes(el.value); });
  document.getElementById('form-student-status').value = st.status || '재원';
- document.getElementById('form-student-fee').value = st.feeAmount || '';
+ document.getElementById('form-student-fee').value = String(st.feeAmount || '').split('|')[0] || '';
+ document.getElementById('form-student-material').value = String(st.feeAmount || '').split('|')[1] || '';
 
  document.getElementById('student-form-submit-btn').textContent = '수정 완료';
  document.getElementById('student-form-cancel-btn').classList.remove('hidden');
@@ -3224,8 +3227,8 @@ ${mediaSentence}`);
  list.innerHTML = regular.map(st => {
  const rec = feeRecords.find(r => String(r.month).slice(0,7) === month && String(r.student_id) === String(st.id));
  const paid = rec && String(rec.paid).toLowerCase() === 'true';
- if (paid) { paidCount++; paidSum += Number(rec.amount || st.feeAmount || 0); }
- const amount = st.feeAmount ? Number(st.feeAmount).toLocaleString() + '원' : '회비 미입력';
+ if (paid) { paidCount++; paidSum += Number(String(rec.amount || st.feeAmount || '0').split('|').reduce((a,b)=>a+Number(b||0),0)); }
+ const parts = String(st.feeAmount || '').split('|'); const tuition = Number(parts[0] || 0); const material = Number(parts[1] || 0); const amount = (tuition || material) ? '수업료 ' + tuition.toLocaleString() + '원 · 재료비 ' + material.toLocaleString() + '원 · 합계 ' + (tuition + material).toLocaleString() + '원' : '회비 미입력';
  return '<div class="flex flex-wrap items-center justify-between gap-2 bg-ivory-50 rounded-xl px-3 py-2 border border-ivory-200"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.grade || '') + ' · ' + amount + '원</p></div>' +
  '<button type="button" onclick="toggleFee(\'' + st.id + '\',' + (!paid) + ')" class="px-3 py-1.5 rounded-lg text-xs font-bold ' + (paid ? 'bg-mint-500 text-white' : 'bg-white text-slate-600 border border-ivory-200') + '">' + (paid ? '✅ 납부완료' : '미납') + '</button></div>';
  }).join('') || '<p class="text-xs text-slate-400">재원 원생이 없습니다.</p>';
