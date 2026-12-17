@@ -2992,7 +2992,7 @@ ${mediaSentence}`);
  event.preventDefault();
  const editId = document.getElementById('edit-student-id').value;
  const name = document.getElementById('form-student-name').value.trim();
- const grade = document.getElementById('form-student-start').value + '~' + document.getElementById('form-student-end').value;
+ const startTime = document.getElementById('form-student-start').value; const endTime = document.getElementById('form-student-end').value; if (endTime <= startTime) { showToast('종료 시간은 시작 시간보다 늦어야 합니다.', 'error'); return; } const grade = startTime + '~' + endTime;
  const code = document.getElementById('form-student-code').value.trim();
  const pin = document.getElementById('form-student-pin').value.trim();
  const age = document.getElementById('form-student-age').value.trim();
@@ -3236,7 +3236,7 @@ ${mediaSentence}`);
  return h * 60 + min;
  };
  let html = '<table class="w-full text-xs border-collapse"><thead><tr><th class="border border-ivory-200 bg-ivory-50 p-2">시간</th>' + days.map(d => '<th class="border border-ivory-200 bg-ivory-50 p-2">' + d + '요일</th>').join('') + '</tr></thead><tbody>';
- for (let t = 13 * 60; t <= 21 * 60; t += 30) {
+ for (let t = 13 * 60; t <= 21 * 60 + 30; t += 30) {
  const label = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
  html += '<tr><td class="border border-ivory-200 p-2 font-bold whitespace-nowrap">' + label + '</td>';
  days.forEach(day => {
