@@ -716,16 +716,7 @@ if (ONESIGNAL_APP_ID) {
  <label for="form-student-name" class="block text-xs font-semibold text-slate-600 mb-1">원생 이름 *</label>
  <input type="text" id="form-student-name" required placeholder="입력해 주세요" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
  </div>
- <div>
- <label class="block text-xs font-semibold text-slate-600 mb-1">수업 시간 *</label>
- <div class="flex items-center gap-2">
- <select id="form-student-start" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"><option value="13:00">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00">18:00</option><option value="18:30">18:30</option><option value="19:00">19:00</option><option value="19:30">19:30</option></select>
- <span class="text-xs font-bold">부터</span>
- <select id="form-student-end" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"><option value="13:00">13:00</option><option value="13:30">13:30</option><option value="14:00">14:00</option><option value="14:30">14:30</option><option value="15:00">15:00</option><option value="15:30">15:30</option><option value="16:00">16:00</option><option value="16:30">16:30</option><option value="17:00">17:00</option><option value="17:30">17:30</option><option value="18:00">18:00</option><option value="18:30">18:30</option><option value="19:00">19:00</option><option value="19:30">19:30</option></select>
- <span class="text-xs font-bold">까지</span>
- </div>
- <input type="hidden" id="form-student-grade" />
- </div>
+ 
  <div>
  <label for="form-student-age" class="block text-xs font-semibold text-slate-600 mb-1">학년(나이)</label>
  <input type="text" id="form-student-age" placeholder="예: 초1" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
@@ -2982,7 +2973,7 @@ ${mediaSentence}`);
  event.preventDefault();
  const editId = document.getElementById('edit-student-id').value;
  const name = document.getElementById('form-student-name').value.trim();
- const grade = Array.from(document.querySelectorAll('#form-student-weekdays input:checked')).map(el => el.value + ':' + document.getElementById('time-' + el.value + '-start').value + '~' + document.getElementById('time-' + el.value + '-end').value).join(','); if (!grade) { showToast('수업 요일을 선택해 주세요.', 'error'); return; }
+ const grade = Array.from(document.querySelectorAll('#form-student-weekdays input:checked')).map(el => el.value + ':' + document.getElementById('time-' + el.value + '-start').value + '~' + document.getElementById('time-' + el.value + '-end').value).join(','); if (!grade) { showToast('수업 요일을 선택해 주세요.', 'error'); return; } const badTime = Array.from(document.querySelectorAll('#form-student-weekdays input:checked')).some(el => document.getElementById('time-' + el.value + '-end').value <= document.getElementById('time-' + el.value + '-start').value); if (badTime) { showToast('종료 시간은 시작 시간보다 늦어야 합니다.', 'error'); return; }
  const code = document.getElementById('form-student-code').value.trim();
  const pin = document.getElementById('form-student-pin').value.trim();
  const age = document.getElementById('form-student-age').value.trim();
@@ -3072,9 +3063,7 @@ ${mediaSentence}`);
  document.getElementById('student-form-title').textContent = `✏️ ${st.name} 학생 정보 수정`;
  document.getElementById('edit-student-id').value = st.id;
  document.getElementById('form-student-name').value = st.name;
- document.getElementById('form-student-start').value = String(st.grade || '').split('~')[0] || '16:00';
- document.getElementById('form-student-end').value = String(st.grade || '').split('~')[1] || '16:30';
- document.getElementById('form-student-code').value = st.code || '';
+  document.getElementById('form-student-code').value = st.code || '';
  document.getElementById('form-student-pin').value = '';
  document.getElementById('form-student-pin').placeholder = '기존 PIN 유지 시 비워 두세요';
  document.getElementById('form-student-age').value = st.age || '';
