@@ -630,7 +630,10 @@ if (ONESIGNAL_APP_ID) {
  </div>
  <input type="month" id="fee-month" onchange="loadFees()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-ivory-50 text-sm font-semibold text-navy-800" />
  </div>
+ <div class="flex flex-wrap items-center justify-between gap-2">
  <div id="fee-summary" class="text-sm font-bold text-navy-800"></div>
+ <button type="button" onclick="sendFeeReminder()" class="px-3.5 py-2 rounded-xl bg-navy-800 text-white text-xs font-bold">🔔 미납 학부모에게 알림 보내기</button>
+ </div>
  <div id="fee-list" class="space-y-2"></div>
  <div>
  <h3 class="text-sm font-extrabold text-navy-800 mb-2">🌱 체험수업 원생</h3>
@@ -3192,6 +3195,15 @@ ${mediaSentence}`);
  '<div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 rounded-xl px-3 py-2 border border-amber-100"><div><p class="text-sm font-bold text-navy-800">' + escapeHtml(st.name) + '</p><p class="text-[11px] text-slate-500">' + escapeHtml(st.grade || '') + (st.weekdays ? ' · ' + escapeHtml(st.weekdays) + '요일' : '') + (st.note ? ' · ' + escapeHtml(st.note) : '') + '</p></div></div>'
  ).join('') || '<p class="text-xs text-slate-400">체험수업 원생이 없습니다.</p>';
  }
+ async function sendFeeReminder() {
+ if (!confirm('미납 학부모에게만 회비 납부일 알림을 보낼까요?')) return;
+ try {
+ const res = await callAppsScriptPost({ action: 'sendFeeReminder', token: state.teacherSession.token, month: document.getElementById('fee-month').value });
+ if (res && res.ok) showToast('✅ 미납 ' + res.sent + '명에게 알림을 보냈습니다.');
+ else showToast('알림 발송 실패: ' + ((res && res.error) || '알 수 없음'), 'error');
+ } catch (e) { showToast('알림 발송 실패: ' + e.message, 'error'); }
+ }
+
  async function toggleFee(studentId, paid) {
  const month = document.getElementById('fee-month').value;
  const st = state.students.find(s => String(s.id) === String(studentId));
