@@ -278,6 +278,10 @@ if (ONESIGNAL_APP_ID) {
 
  <!-- 2. 로그인 완료 후 자녀 전용 피드백 타임라인 -->
  <div id="parent-feed-view" class="hidden space-y-5">
+ <div id="parent-notice" class="hidden bg-amber-50 border border-amber-200 rounded-3xl p-4">
+ <p class="text-sm font-extrabold text-navy-800">📢 공지사항</p>
+ <p id="parent-notice-text" class="text-sm text-slate-700 whitespace-pre-wrap mt-1"></p>
+ </div>
  <div class="bg-white rounded-3xl p-5 border border-ivory-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
  <div class="flex items-center gap-3">
  <div id="parent-child-avatar" class="w-12 h-12 rounded-2xl bg-mint-500 text-white font-extrabold text-lg flex items-center justify-center shrink-0">
@@ -647,6 +651,10 @@ if (ONESIGNAL_APP_ID) {
  <input id="setting-app-subtitle" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
  <div><label class="block text-xs font-semibold text-slate-600 mb-1">맨 아래 문구</label>
  <input id="setting-app-footer" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+ <div>
+ <label class="block text-xs font-semibold text-slate-600 mb-1">공지사항</label>
+ <textarea id="setting-notice" rows="3" placeholder="학부모 화면 맨 위에 보입니다. 비워 두면 숨겨집니다." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+ </div>
  <div>
  <p class="block text-xs font-semibold text-slate-600 mb-1">태그 문구</p>
  <p class="text-[11px] text-slate-400 mb-2">태그를 누르면 아래 문장이 피드백에 들어갑니다.</p>
@@ -3091,6 +3099,11 @@ ${mediaSentence}`);
  BASE_TAGS.forEach(tag => { if (phrases[tag.id]) tag.phrase = phrases[tag.id]; });
  } catch (e) {}
  }
+ if (settings.noticeText !== undefined) {
+ const noticeBox = document.getElementById('parent-notice');
+ document.getElementById('parent-notice-text').textContent = settings.noticeText;
+ noticeBox.classList.toggle('hidden', !settings.noticeText);
+ }
  if (settings.tagLabels) {
  try {
  const labels = JSON.parse(settings.tagLabels);
@@ -3108,6 +3121,7 @@ ${mediaSentence}`);
  document.getElementById('setting-app-title').value = document.getElementById('app-title').textContent.trim();
  document.getElementById('setting-app-subtitle').value = document.getElementById('app-subtitle').textContent.trim();
  document.getElementById('setting-app-footer').value = document.getElementById('app-footer').textContent.trim();
+ document.getElementById('setting-notice').value = document.getElementById('parent-notice-text').textContent.trim();
  document.getElementById('setting-tag-list').innerHTML = BASE_TAGS.map(tag =>
  '<div class="space-y-1"><input type="text" data-tag-label="' + tag.id + '" value="' + escapeHtml(tag.label) + '" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold" />' +
  '<input type="text" data-tag-id="' + tag.id + '" value="' + escapeHtml(tag.phrase) + '" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" /></div>'
@@ -3126,6 +3140,7 @@ ${mediaSentence}`);
  appTitle: document.getElementById('setting-app-title').value.trim(),
  appSubtitle: document.getElementById('setting-app-subtitle').value.trim(),
  appFooter: document.getElementById('setting-app-footer').value.trim(),
+ noticeText: document.getElementById('setting-notice').value.trim(),
  tagPhrases: JSON.stringify(Object.fromEntries(Array.from(document.querySelectorAll('#setting-tag-list input[data-tag-id]')).map(el => [el.dataset.tagId, el.value.trim()]))),
  tagLabels: JSON.stringify(Object.fromEntries(Array.from(document.querySelectorAll('#setting-tag-list input[data-tag-label]')).map(el => [el.dataset.tagLabel, el.value.trim()])))
  };
