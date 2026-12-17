@@ -1957,7 +1957,7 @@ ${mediaSentence}`);
  : 'bg-ivory-50 text-slate-700 border-ivory-200 hover:bg-ivory-100'
  }`;
 
- const badge = draft.isSent
+ const postedToday = draft.isSent || state.history.some(h => String(h.student_id || h.studentId) === String(student.id) && String(h.lesson_date || h.lessonDate || '').slice(0,10) === new Date().toISOString().slice(0,10)); const badge = postedToday
  ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-mint-500 text-white">게시됨</span>`
  : `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-400 text-white">미작성</span>`;
 
