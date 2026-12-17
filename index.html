@@ -3198,7 +3198,7 @@ ${mediaSentence}`);
  async function sendFeeReminder() {
  if (!confirm('미납 학부모에게만 회비 납부일 알림을 보낼까요?')) return;
  try {
- const res = await callAppsScriptPost({ action: 'sendFeeReminder', token: state.teacherSession.token, month: document.getElementById('fee-month').value });
+ const res = await callAppsScriptPost({ action: 'sendFeeReminder', teacherToken: state.cloudConfig.teacherToken, month: document.getElementById('fee-month').value });
  if (res && res.ok) showToast('✅ 미납 ' + res.sent + '명에게 알림을 보냈습니다.');
  else showToast('알림 발송 실패: ' + ((res && res.error) || '알 수 없음'), 'error');
  } catch (e) { showToast('알림 발송 실패: ' + e.message, 'error'); }
